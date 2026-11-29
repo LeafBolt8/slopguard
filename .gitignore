@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# SlopGuard local runtime state
+.slopguard/
+
+# Test artifacts
+playwright-report/
+test-results/
+coverage/
+
+# Environment files (examples and templates stay committable)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Interrupted atomic writes
+.tmp-*
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+*.log
+next-env.d.ts
+tsconfig.tsbuildinfo

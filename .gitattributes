@@ -1,0 +1,29 @@
+# SlopGuard line-ending and binary policy.
+# Windows 11 development machines normalize to LF inside the repository so that
+# hooks, fixture hashes and benchmark snapshots stay byte-stable.
+
+* text=auto eol=lf
+
+# Source, config and documentation text: always LF.
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.js    text eol=lf
+*.mjs   text eol=lf
+*.cjs   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.css   text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.sh    text eol=lf
+pre-commit text eol=lf
+
+# Binary media and archives: never converted or diffed as text.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.pdf   binary
