@@ -454,3 +454,63 @@ Observations worth carrying into Pass 5:
 
 Next: Pass 5 on `127.0.0.1:3005` — the locked 60-fixture suite in `tests/security/`, a reproducible
 `.slopguard/benchmark-report.json`, measured p95 latency and the portfolio README.
+
+## 11. Pass 5 Execution Log
+
+Objective: lock the 60-fixture adversarial suite, prove reproducibility and latency, harden the seven items
+found in the Pass 4 review, and ship a portfolio README whose numbers cannot drift from the baseline.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; all 18 named skills verified; `3001`–`3005` all
+`http=000`; Passes 1–4 committed as `b1de176` before the first Pass 5 edit.
+
+Hardening, in execution order:
+
+| Item | Change |
+| --- | --- |
+| Atomic write | unique `.tmp.<pid>.<counter>` name; bounded retry on Windows `EPERM`/`EBUSY`; temp removed on final failure |
+| Manifest path | case-insensitive containment on `win32`; reserved device names (`CON`, `NUL`, `com1.txt`) refused; 5 MiB size cap before reading |
+| Manifest JSON | a UTF-8 BOM is stripped before `JSON.parse` |
+| Levenshtein | length-difference pruning returns `maxDistance + 1` before allocating DP rows |
+| Git plumbing | `-c core.quotePath=false` + `-z` for staged names, so `café/.env` is never octal-escaped |
+| Hook path | POSIX single-quoting (`'C:/Program Files/nodejs/node.exe'`), so spaces and `$` stay literal |
+| Dummy secrets | markers anchored at value start with a dummy-only remainder, so `changemeZx9Qm2…` is still a secret |
+| Lifecycle matching | whole-token matching instead of substring, so `finish.js`/`publish` are not shells |
+| Page guard | `src/proxy.ts` (Next.js 16.4.6 convention — the build prints `ƒ Proxy (Middleware)`), 403 for any non-loopback host |
+| Benchmark API | `application/json` required with a body (415), any non-empty key refused (400), in-process mutex (409), `Origin: null` refused |
+
+New modules:
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/benchmark/fixtures.ts` | 60 fixtures (`SC/TS/LC/SEC/PATH/ENT` × 10), runtime-assembled secrets, corpus digest |
+| `src/lib/benchmark/report.ts` | deterministic vs measurement split, README block sync |
+| `src/cli/bench.ts` | `npm run bench` with `--repeat`, `--assert-identical`, `--write-baseline` |
+| `src/proxy.ts` | loopback page guard |
+| `benchmarks/baseline.json` | committed deterministic baseline |
+| `tests/security/adversarial-benchmark.test.ts` | reproducibility, latency budget, leakage, README sync |
+
+Gates, in execution order:
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Tests | `npm test` | 153/153 in 11 files | 
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0, `ƒ Proxy (Middleware)` in the route table |
+| E2E | `npx playwright test` | 26/26 in 13.4s on `127.0.0.1:3005` |
+| Benchmark | `npm run bench -- --write-baseline --repeat 2 --assert-identical` | exit 0, byte-identical |
+| Pass 2 clean | `check react --offline --json` | exit 0 |
+| Pass 2 block | `check react-dom-router-pro-x --offline --json` | `score 95`, exit 1 |
+
+Observations worth carrying into any future pass:
+
+1. The dashboard port moved from `3004` to `3005` in `DEFAULT_UI_PORT`, the CLI help, `playwright.config.ts`
+   and the E2E origins, so the next pass reuses `3006` rather than reusing `3005`.
+2. `src/proxy.ts` is the Next.js 16 name for middleware; `middleware.ts` is deprecated and would warn.
+3. Secret fixtures are assembled from fragments. Adding a secret means adding fragments to `SECRET_SAMPLES`,
+   never a contiguous blob, or the repository's own hook blocks its own commit.
+4. `benchmarks/baseline.json` is the single source of truth for the README table: `--write-baseline` rewrites
+   both, and `adversarial-benchmark.test.ts` fails if they diverge.
+
+Final Git state: Pass 5 committed, after Pass 0 `7ab2100` and Passes 1–4 `b1de176`; `git status --short`
+is empty. (The Pass 5 SHA is read from `git log`, not stored in this file: an amend rewrites its own hash.)

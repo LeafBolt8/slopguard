@@ -37,6 +37,43 @@ const NORMALIZED_PATTERNS: readonly string[] = DANGEROUS_LIFECYCLE_PATTERNS.map(
   pattern.toLowerCase(),
 );
 
+/** Characters that continue a token: `sh` inside `finish` is not a shell. */
+const TOKEN_CHARACTER_PATTERN = /[a-z0-9_.$-]/;
+
+function isTokenCharacter(character: string): boolean {
+  return character.length > 0 && TOKEN_CHARACTER_PATTERN.test(character);
+}
+
+/**
+ * Whole-token matching, never a substring.
+ *
+ * `node scripts/finish.js` must not match `sh`, and `publish` must not match
+ * either `sh` or `b`-style fragments, while `curl | bash` still matches
+ * `curl` and `bash`. A boundary is any character outside the token set.
+ */
+function matchesToken(haystack: string, needle: string): boolean {
+  // `cmd.exe`, `process.env` and `Buffer.from` carry a dot themselves, which
+  // already makes them specific; `process.env.X` must still match `process.env`.
+  if (needle.includes(".")) {
+    return haystack.includes(needle);
+  }
+
+  let index = haystack.indexOf(needle);
+
+  while (index !== -1) {
+    const before = index === 0 ? "" : (haystack[index - 1] ?? "");
+    const after = haystack[index + needle.length] ?? "";
+
+    if (!isTokenCharacter(before) && !isTokenCharacter(after)) {
+      return true;
+    }
+
+    index = haystack.indexOf(needle, index + 1);
+  }
+
+  return false;
+}
+
 const MAX_FINDINGS = LIFECYCLE_SCRIPT_NAMES.length * NORMALIZED_PATTERNS.length;
 
 /**
@@ -84,7 +121,7 @@ export function analyzeLifecycleScripts(
       const haystack = line.toLowerCase();
 
       for (const pattern of NORMALIZED_PATTERNS) {
-        if (!haystack.includes(pattern)) {
+        if (!matchesToken(haystack, pattern)) {
           continue;
         }
 

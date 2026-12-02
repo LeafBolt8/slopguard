@@ -12,6 +12,7 @@
 import { createEmptyAuditStore, readAuditStore } from "@/lib/store/audit-store";
 import type {
   AuditStore,
+  BenchmarkCategoryBreakdown,
   BenchmarkSummary,
   RiskSeverity,
   SecretScanRecord,
@@ -128,6 +129,11 @@ export interface BenchmarkView {
   fixtureCount: number;
   falseNegatives: number;
   falsePositives: number;
+  corpusDigest: string | null;
+  verdictDigest: string | null;
+  p95Label: string;
+  sampleCount: number;
+  categoryBreakdown: BenchmarkCategoryBreakdown[];
 }
 
 export function buildBenchmarkView(store: AuditStore): BenchmarkView {
@@ -140,5 +146,10 @@ export function buildBenchmarkView(store: AuditStore): BenchmarkView {
     fixtureCount: latest?.totalFixtures ?? 0,
     falseNegatives: latest?.falseNegatives ?? 0,
     falsePositives: latest?.falsePositives ?? 0,
+    corpusDigest: latest ? latest.corpusDigest.slice(0, 12) : null,
+    verdictDigest: latest ? latest.verdictDigest.slice(0, 12) : null,
+    p95Label: latest ? `${latest.measurement.p95Ms.toFixed(1)} ms` : NOT_RUN_LABEL,
+    sampleCount: latest?.measurement.sampleCount ?? 0,
+    categoryBreakdown: latest?.categoryBreakdown ?? [],
   };
 }

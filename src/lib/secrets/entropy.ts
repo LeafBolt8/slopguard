@@ -9,6 +9,14 @@ import { DUMMY_SECRET_MARKERS } from "@/lib/constants/security";
 
 const BITS_PER_CHARACTER_BASE = 2;
 
+/**
+ * What may follow a marker and still be dummy text: lowercase words,
+ * digits, `_`, `-` and `.`. A real secret appended to a marker brings
+ * uppercase or base64 punctuation and fails this test, so anchoring the marker
+ * does not open a bypass.
+ */
+const PLACEHOLDER_REMAINDER_PATTERN = /^[a-z0-9_.\-]*$/;
+
 /** Shannon entropy in bits per character; `0` for an empty string. */
 export function calculateShannonEntropy(value: string): number {
   if (value.length === 0) {
@@ -33,11 +41,17 @@ export function calculateShannonEntropy(value: string): number {
 }
 
 /**
- * Documented dummy shapes that must never raise a finding: dummy words,
- * angle-bracket and `${VAR}` templates, and "your_..." style instructions.
+ * Documented dummy shapes that must never raise a finding: a whole-value
+ * marker, a marker followed only by dummy words, angle-bracket and
+ * `${VAR}` templates, and "your_..." style instructions.
+ *
+ * Markers are anchored at the start of the value rather than searched for
+ * anywhere inside it, so a genuine high-entropy secret that happens to begin
+ * with `changeme...` still reaches the entropy rule.
  */
 export function isDummySecretValue(value: string): boolean {
-  const normalized = value.trim().toLowerCase();
+  const trimmed = value.trim();
+  const normalized = trimmed.toLowerCase();
 
   if (normalized.length === 0) {
     return true;
@@ -52,7 +66,16 @@ export function isDummySecretValue(value: string): boolean {
   }
 
   for (const marker of DUMMY_SECRET_MARKERS) {
-    if (normalized.includes(marker)) {
+    if (normalized === marker) {
+      return true;
+    }
+
+    // The remainder is tested before lowercasing: a real secret appended to a
+    // marker keeps its uppercase or base64 characters and is not dummy text.
+    if (
+      normalized.startsWith(marker) &&
+      PLACEHOLDER_REMAINDER_PATTERN.test(trimmed.slice(marker.length))
+    ) {
       return true;
     }
   }

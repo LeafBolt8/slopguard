@@ -142,21 +142,52 @@ export interface BenchmarkFixtureResult {
   expectedVerdict: BenchmarkVerdict;
   actualVerdict: BenchmarkVerdict;
   matched: boolean;
+  /** Rule and signal ids the fixture is expected to produce, sorted. */
+  expectedRuleIds: string[];
   detectedRuleIds: string[];
-  durationMs: number;
+}
+
+export interface BenchmarkCategoryBreakdown {
+  category: BenchmarkCategory;
+  total: number;
+  passed: number;
+  failed: number;
+  falseNegatives: number;
+  falsePositives: number;
+  passRatePct: number;
+}
+
+/**
+ * In-process latency over the whole corpus. Never part of the deterministic
+ * baseline: it belongs to the machine that measured it.
+ */
+export interface BenchmarkMeasurement {
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  maxMs: number;
+  sampleCount: number;
+  nodeVersion: string;
+  platform: string;
+  arch: string;
 }
 
 export interface BenchmarkSummary {
   runId: string;
   startedAt: string;
   completedAt: string;
+  /** sha256 over the fixture ids, names and expected verdicts. */
+  corpusDigest: string;
+  /** sha256 over every fixture verdict and its rule ids. */
+  verdictDigest: string;
   totalFixtures: number;
   passed: number;
   failed: number;
   falseNegatives: number;
   falsePositives: number;
   passRatePct: number;
-  durationMs: number;
+  categoryBreakdown: BenchmarkCategoryBreakdown[];
+  measurement: BenchmarkMeasurement;
   results: BenchmarkFixtureResult[];
 }
 

@@ -11,6 +11,7 @@ import {
   TOP_NPM_CORPUS,
   TYPOSQUAT_MAX_DISTANCE,
   TYPOSQUAT_MIN_DISTANCE,
+  TYPOSQUAT_MIN_NAME_LENGTH,
 } from "@/lib/constants/security";
 
 export interface TyposquatMatch {
@@ -29,14 +30,29 @@ export function stripScope(packageName: string): string {
   return slash === -1 ? packageName : packageName.slice(slash + 1);
 }
 
-/** Standard Levenshtein distance over Unicode code points. */
-export function computeLevenshteinDistance(source: string, target: string): number {
+/**
+ * Standard Levenshtein distance over Unicode code points.
+ *
+ * When `maxDistance` is given, a length difference that already exceeds it
+ * returns `maxDistance + 1` before any DP row is allocated, so two 214-character
+ * package names cost no allocation at all.
+ */
+export function computeLevenshteinDistance(
+  source: string,
+  target: string,
+  maxDistance?: number,
+): number {
   if (source === target) {
     return 0;
   }
 
   const sourceCharacters = Array.from(source);
   const targetCharacters = Array.from(target);
+  const lengthDifference = Math.abs(sourceCharacters.length - targetCharacters.length);
+
+  if (maxDistance !== undefined && lengthDifference > maxDistance) {
+    return maxDistance + 1;
+  }
 
   if (sourceCharacters.length === 0) {
     return targetCharacters.length;
@@ -91,6 +107,13 @@ export function findTyposquatMatch(
     return null;
   }
 
+  // A 2-3 character name is one edit away from most short corpus entries
+  // (`qs` vs `ws`, `ms` vs `ws`), so short real packages such as `ws`, `qs`
+  // and `ms` would be flagged. Below the floor, proximity proves nothing.
+  if (candidate.length < TYPOSQUAT_MIN_NAME_LENGTH) {
+    return null;
+  }
+
   let best: TyposquatMatch | null = null;
 
   for (const corpusName of corpus) {
@@ -104,7 +127,7 @@ export function findTyposquatMatch(
       return null;
     }
 
-    const distance = computeLevenshteinDistance(candidate, reference);
+    const distance = computeLevenshteinDistance(candidate, reference, TYPOSQUAT_MAX_DISTANCE);
 
     if (distance < TYPOSQUAT_MIN_DISTANCE || distance > TYPOSQUAT_MAX_DISTANCE) {
       continue;

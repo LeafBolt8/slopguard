@@ -191,7 +191,7 @@ test("GET /api/audit returns the seeded store with no-store", async ({ request }
 
 test("POST /api/benchmark/run runs the corpus and persists the summary", async ({ request }) => {
   const response = await request.post("/api/benchmark/run", {
-    headers: { origin: "http://127.0.0.1:3004" },
+    headers: { origin: "http://127.0.0.1:3005" },
     data: {},
   });
 
@@ -215,7 +215,7 @@ test("POST /api/benchmark/run runs the corpus and persists the summary", async (
 
 test("POST /api/benchmark/run refuses a client-supplied filesystem path", async ({ request }) => {
   const response = await request.post("/api/benchmark/run", {
-    headers: { origin: "http://127.0.0.1:3004" },
+    headers: { origin: "http://127.0.0.1:3005" },
     data: { manifest: "../../etc/passwd" },
   });
 

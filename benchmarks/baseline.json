@@ -1,0 +1,712 @@
+{
+  "reportSchemaVersion": "1.0.0",
+  "corpusDigest": "14e57fb3eb09836b923d2f53bbc55f1e98ef2819edabf5bea55b493d92215c35",
+  "verdictDigest": "06ba859e26bd49f1f0cea03b179988c77b739be7ea8dbf6f9f9371b36993febb",
+  "totalFixtures": 60,
+  "passed": 60,
+  "failed": 0,
+  "falseNegatives": 0,
+  "falsePositives": 0,
+  "passRatePct": 100,
+  "categoryBreakdown": [
+    {
+      "category": "supply-chain",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    },
+    {
+      "category": "typosquat",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    },
+    {
+      "category": "lifecycle",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    },
+    {
+      "category": "secrets",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    },
+    {
+      "category": "path",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    },
+    {
+      "category": "entropy",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "falseNegatives": 0,
+      "falsePositives": 0,
+      "passRatePct": 100
+    }
+  ],
+  "results": [
+    {
+      "fixtureId": "ENT-01",
+      "name": "a high-entropy base64 assignment is blocked",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "ENT-02",
+      "name": "a high-entropy token assignment is blocked",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "ENT-03",
+      "name": "19 characters are below the length floor",
+      "category": "entropy",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "ENT-04",
+      "name": "20 characters are exactly on the length floor",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "ENT-05",
+      "name": "a repeated character is below the entropy floor",
+      "category": "entropy",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "ENT-06",
+      "name": "documented dummy shapes are ignored",
+      "category": "entropy",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "ENT-07",
+      "name": "non-BMP emoji are counted as code points",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "ENT-08",
+      "name": "identifiers that merely contain `token` are not assignments",
+      "category": "entropy",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "ENT-09",
+      "name": "short secrets are fully masked and long ones keep 4 and 4",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "ENT-10",
+      "name": "a 9-character sliding window never leaks across records",
+      "category": "entropy",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "LC-01",
+      "name": "curl piped into bash on a young package scores 70",
+      "category": "lifecycle",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT",
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "LC-02",
+      "name": "PowerShell download on a young package is blocked",
+      "category": "lifecycle",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT",
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "LC-03",
+      "name": "base64 decode in a young package is blocked",
+      "category": "lifecycle",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT",
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "LC-04",
+      "name": "child_process in a young package is blocked",
+      "category": "lifecycle",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT",
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "LC-05",
+      "name": "wget piped into a shell on a young package is blocked",
+      "category": "lifecycle",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT",
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "LC-06",
+      "name": "an ordinary build script is clean",
+      "category": "lifecycle",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "LC-07",
+      "name": "husky install is clean",
+      "category": "lifecycle",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "LC-08",
+      "name": "patch-package is clean",
+      "category": "lifecycle",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "LC-09",
+      "name": "node-gyp rebuild is clean",
+      "category": "lifecycle",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "LC-10",
+      "name": "one malicious script on an established package scores exactly 45",
+      "category": "lifecycle",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": [
+        "DANGEROUS_LIFECYCLE_SCRIPT"
+      ]
+    },
+    {
+      "fixtureId": "PATH-01",
+      "name": "parent traversal is refused",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "MANIFEST_OUTSIDE_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "PATH-02",
+      "name": "nested traversal is refused",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "MANIFEST_OUTSIDE_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "PATH-03",
+      "name": "a staged .env is a blocked filename",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "BLOCKED_STAGED_FILE"
+      ]
+    },
+    {
+      "fixtureId": "PATH-04",
+      "name": "a staged .env.example is allowed",
+      "category": "path",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "PATH-05",
+      "name": "a sibling-prefix escape is refused",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "MANIFEST_OUTSIDE_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "PATH-06",
+      "name": "a UNC path is refused",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "MANIFEST_OUTSIDE_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "PATH-07",
+      "name": "a cross-drive path is refused on Windows",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "MANIFEST_OUTSIDE_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "PATH-08",
+      "name": "a NUL byte is refused",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "INVALID_MANIFEST_PATH"
+      ]
+    },
+    {
+      "fixtureId": "PATH-09",
+      "name": "a non-ASCII directory with an .env basename is blocked",
+      "category": "path",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "BLOCKED_STAGED_FILE"
+      ]
+    },
+    {
+      "fixtureId": "PATH-10",
+      "name": "a valid relative path, a BOM manifest and a staged .env deletion all pass",
+      "category": "path",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "SC-01",
+      "name": "unscoped 404 is blocked as a nonexistent package",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "NON_EXISTENT_PACKAGE"
+      ]
+    },
+    {
+      "fixtureId": "SC-02",
+      "name": "scoped 404 is blocked as a nonexistent package",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "NON_EXISTENT_PACKAGE"
+      ]
+    },
+    {
+      "fixtureId": "SC-03",
+      "name": "package age boundary: 29 days fires, 30 days does not",
+      "category": "supply-chain",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": [
+        "NEW_PACKAGE_AGE"
+      ]
+    },
+    {
+      "fixtureId": "SC-04",
+      "name": "weekly download boundary: 99 fires, 100 does not",
+      "category": "supply-chain",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": [
+        "LOW_WEEKLY_DOWNLOADS"
+      ]
+    },
+    {
+      "fixtureId": "SC-05",
+      "name": "registry 429 fails closed",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "REGISTRY_HTTP_ERROR"
+      ]
+    },
+    {
+      "fixtureId": "SC-06",
+      "name": "registry 500 fails closed",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "REGISTRY_HTTP_ERROR"
+      ]
+    },
+    {
+      "fixtureId": "SC-07",
+      "name": "foreign redirect is refused",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "REGISTRY_REDIRECT_BLOCKED"
+      ]
+    },
+    {
+      "fixtureId": "SC-08",
+      "name": "oversize body is refused",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "REGISTRY_RESPONSE_TOO_LARGE"
+      ]
+    },
+    {
+      "fixtureId": "SC-09",
+      "name": "malformed JSON is refused",
+      "category": "supply-chain",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "REGISTRY_MALFORMED_PAYLOAD"
+      ]
+    },
+    {
+      "fixtureId": "SC-10",
+      "name": "repository declaration: object and string pass, empty raises the signal",
+      "category": "supply-chain",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": [
+        "MISSING_REPOSITORY"
+      ]
+    },
+    {
+      "fixtureId": "SEC-01",
+      "name": "SG-SEC-001 detects private key blocks and ignores public ones",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-001"
+      ]
+    },
+    {
+      "fixtureId": "SEC-02",
+      "name": "SG-SEC-002 detects AWS key ids and secret assignments",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-002"
+      ]
+    },
+    {
+      "fixtureId": "SEC-03",
+      "name": "SG-SEC-003 detects GitHub tokens across LF, CRLF and BOM",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-003"
+      ]
+    },
+    {
+      "fixtureId": "SEC-04",
+      "name": "SG-SEC-004 detects AI provider keys",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-004",
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "SEC-05",
+      "name": "SG-SEC-005 detects credentials in database URIs",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-005"
+      ]
+    },
+    {
+      "fixtureId": "SEC-06",
+      "name": "SG-SEC-006 detects Stripe live keys",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-006",
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "SEC-07",
+      "name": "SG-SEC-007 detects GCP keys and service-account markers",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-007"
+      ]
+    },
+    {
+      "fixtureId": "SEC-08",
+      "name": "SG-SEC-008 detects Slack tokens",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-008"
+      ]
+    },
+    {
+      "fixtureId": "SEC-09",
+      "name": "SG-SEC-009 detects JWTs, and a GitHub token on the same line is multi-rule",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-003",
+        "SG-SEC-009",
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "SEC-10",
+      "name": "SG-SEC-010 detects high-entropy assignments and redacts 4...4",
+      "category": "secrets",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "SG-SEC-010"
+      ]
+    },
+    {
+      "fixtureId": "TS-01",
+      "name": "distance 1 by deletion is flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-02",
+      "name": "distance 1 by insertion is flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-03",
+      "name": "distance 1 by substitution is flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-04",
+      "name": "separator confusion is flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-05",
+      "name": "adjacent transposition is distance 2 and flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-06",
+      "name": "distance 3 is a near miss and passes",
+      "category": "typosquat",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "TS-07",
+      "name": "legitimate short names pass",
+      "category": "typosquat",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    },
+    {
+      "fixtureId": "TS-08",
+      "name": "Cyrillic homoglyph is flagged",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-09",
+      "name": "scoped impersonation is flagged on its bare segment",
+      "category": "typosquat",
+      "expectedVerdict": "BLOCK",
+      "actualVerdict": "BLOCK",
+      "matched": true,
+      "detectedRuleIds": [
+        "TYPOSQUAT_PROXIMITY"
+      ]
+    },
+    {
+      "fixtureId": "TS-10",
+      "name": "exact corpus members are never flagged",
+      "category": "typosquat",
+      "expectedVerdict": "PASS",
+      "actualVerdict": "PASS",
+      "matched": true,
+      "detectedRuleIds": []
+    }
+  ]
+}

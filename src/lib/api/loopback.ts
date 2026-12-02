@@ -34,6 +34,17 @@ export function isLoopbackHostname(hostname: string | null): boolean {
   return (LOOPBACK_HOSTNAMES as readonly string[]).includes(hostname.toLowerCase());
 }
 
+const OPAQUE_ORIGIN = "null";
+
+/** Parse a `Host`-shaped header (`127.0.0.1:3005`, `[::1]:3005`, `host`). */
+export function hostnameFromHeader(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  return hostnameOf(value);
+}
+
 function requestHost(request: Request): string | null {
   const header = request.headers.get(HEADER_HOST);
 
@@ -48,7 +59,13 @@ function requestHost(request: Request): string | null {
   }
 }
 
-/** True only for a request addressed to this machine from this machine. */
+/**
+ * True only for a request addressed to this machine from this machine.
+ *
+ * An opaque `Origin: null` (sandboxed iframe, `data:` document, `file:`) is
+ * refused outright: it proves nothing about the caller, so it can never be
+ * treated as a local page just because the URL it arrived on is loopback.
+ */
 export function isLoopbackRequest(request: Request): boolean {
   if (!isLoopbackHostname(hostnameOf(requestHost(request) ?? ""))) {
     return false;
@@ -56,12 +73,18 @@ export function isLoopbackRequest(request: Request): boolean {
 
   const origin = request.headers.get(HEADER_ORIGIN);
 
-  if (origin === null || origin.length === 0) {
+  if (origin === null) {
     return true;
   }
 
+  const normalized = origin.trim().toLowerCase();
+
+  if (normalized.length === 0 || normalized === OPAQUE_ORIGIN) {
+    return false;
+  }
+
   try {
-    return isLoopbackHostname(new URL(origin).hostname);
+    return isLoopbackHostname(new URL(normalized).hostname);
   } catch {
     return false;
   }

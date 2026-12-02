@@ -53,7 +53,7 @@ const HELP_TEXT = [
   "  --json              Emit a single JSON document on stdout",
   "  --manifest <path>   Manifest to audit (default: package.json)",
   "  --force             Replace an unrelated pre-commit hook",
-  "  --port <number>     Dashboard port (default: 3004)",
+  "  --port <number>     Dashboard port (default: 3005)",
   "  -h, --help          Show this help",
 ].join("\n");
 

@@ -18,9 +18,30 @@ import type { SecretScanRecord } from "@/types/slopguard";
 
 import { scanStagedDiffContent } from "./diff-parser";
 
+/**
+ * `core.quotePath=false` keeps non-ASCII paths literal, and `-z` separates
+ * them with NUL — otherwise `café/.env` arrives octal-escaped as
+ * `"caf\\303\\251/.env"` and the blocked-filename policy never sees it.
+ */
 const REPOSITORY_PROBE_ARGS = ["rev-parse", "--is-inside-work-tree"] as const;
-const STAGED_FILE_ARGS = ["diff", "--cached", "--name-only", "--diff-filter=ACMR"] as const;
-const STAGED_DIFF_ARGS = ["diff", "--cached", "-U0", "--no-color", "--diff-filter=ACMR"] as const;
+const STAGED_FILE_ARGS = [
+  "-c",
+  "core.quotePath=false",
+  "diff",
+  "--cached",
+  "--name-only",
+  "-z",
+  "--diff-filter=ACMR",
+] as const;
+const STAGED_DIFF_ARGS = [
+  "-c",
+  "core.quotePath=false",
+  "diff",
+  "--cached",
+  "-U0",
+  "--no-color",
+  "--diff-filter=ACMR",
+] as const;
 
 export type GitRunner = (args: readonly string[], cwd: string) => string;
 
@@ -93,9 +114,11 @@ function assertWorkTree(gitRunner: GitRunner, repoRoot: string): void {
   }
 }
 
+/** `--name-only -z` is NUL-separated; tolerate a newline too for stubs. */
 function splitLines(output: string): string[] {
   return output
-    .split(/\r?\n/)
+    .split("\0")
+    .flatMap((entry) => entry.split(/\r?\n/))
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 }

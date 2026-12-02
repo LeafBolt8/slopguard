@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from "node:path";
 
 import {
+  ATOMIC_RENAME_BACKOFF_MS,
+  ATOMIC_RENAME_MAX_RETRIES,
   AUDIT_SCHEMA_VERSION,
   MAX_AUDIT_RECORDS,
   MAX_BENCHMARK_RUNS,
@@ -30,6 +32,50 @@ export function resolveAuditPaths(repoRoot: string = process.cwd()): AuditPaths 
     auditFile: join(auditDir, "audit.json"),
     tempFile: join(auditDir, "audit.json.tmp"),
   };
+}
+
+let tempFileCounter = 0;
+
+/**
+ * Every write gets its own temp name, so two concurrent writers (an editor's
+ * task runner and the dashboard) can never truncate each other's payload.
+ */
+function nextTempFile(paths: AuditPaths): string {
+  tempFileCounter = (tempFileCounter + 1) % Number.MAX_SAFE_INTEGER;
+
+  return join(paths.auditDir, `audit.json.tmp.${process.pid}.${tempFileCounter}`);
+}
+
+/** Node has no synchronous sleep; `Atomics.wait` on a throwaway buffer is one. */
+function sleepFor(backoffMs: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs);
+}
+
+function isTransientRenameError(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException).code;
+
+  return code === "EPERM" || code === "EBUSY";
+}
+
+/**
+ * Windows does not replace an open file: `rename` fails with `EPERM`/`EBUSY`
+ * until the holder closes it. Retry with a linear backoff, then fail honestly
+ * and remove the temp file so the store never keeps a half-written payload.
+ */
+function renameWithRetry(from: string, to: string): void {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      if (!isTransientRenameError(error) || attempt >= ATOMIC_RENAME_MAX_RETRIES) {
+        rmSync(from, { force: true });
+        throw error;
+      }
+
+      sleepFor(ATOMIC_RENAME_BACKOFF_MS * (attempt + 1));
+    }
+  }
 }
 
 export function createEmptyAuditStore(now: Date = new Date()): AuditStore {
@@ -130,9 +176,18 @@ export function writeAuditStore(store: AuditStore, repoRoot: string = process.cw
     benchmarkRuns: capNewestFirst(store.benchmarkRuns, MAX_BENCHMARK_RUNS),
   };
 
+  const tempFile = nextTempFile(paths);
+
   mkdirSync(paths.auditDir, { recursive: true });
-  writeFileSync(paths.tempFile, `${JSON.stringify(next, null, 2)}\n`, "utf8");
-  renameSync(paths.tempFile, paths.auditFile);
+
+  try {
+    writeFileSync(tempFile, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+  } catch (error) {
+    rmSync(tempFile, { force: true });
+    throw error;
+  }
+
+  renameWithRetry(tempFile, paths.auditFile);
 
   return next;
 }

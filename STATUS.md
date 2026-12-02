@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 5 is next** (not started).
-Last completed pass: **Pass 4 — COMPLETE**.
+Current pass: **Pass 5 — COMPLETE (final delivery)**.
+Last completed pass: **Pass 5 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -94,14 +94,20 @@ Gate: loopback-only bind (`-H 127.0.0.1`, never `0.0.0.0`), `/secrets` redacted 
 XSS payload inert with no injected DOM node, zero inline hex outside `theme.ts`, `no-store` on both API
 handlers, 26 E2E cases green across both viewports.
 
-### Pass 5 — NOT STARTED
+### Pass 5 — COMPLETE
 
-Deliverables: 60 deterministic fixtures across supply-chain, secrets, lifecycle, typosquat, path and
-entropy categories; report generator; measured p95; portfolio README with diagrams, CLI reference and
-metrics.
+Delivered: the seven Pass 4 hardening refinements (atomic rename retry, Windows path/BOM/Levenshtein/git
+plumbing hardening, loopback page guard in `src/proxy.ts`, JSON-only benchmark body with a 409 mutex);
+`src/lib/benchmark/fixtures.ts` with **60** deterministic fixtures (10 per category, runtime-assembled
+secrets); `src/lib/benchmark/report.ts` splitting the deterministic baseline from latency measurement;
+`src/cli/bench.ts` (`npm run bench`) with `--repeat`, `--assert-identical` and `--write-baseline`;
+`benchmarks/baseline.json`; `tests/security/adversarial-benchmark.test.ts`; portfolio `README.md` with
+architecture diagram, CLI reference and an auto-synced benchmark block.
 
-Gate: two identical runs, per-fixture verdict table, `falseNegatives = 0` on the locked suite, p95
-latency under target, README numbers match `benchmark-report.json`.
+Gate: 60/60 fixtures matched, `falseNegatives = 0`, two runs byte-identical (`verdictDigest`
+`06ba859e26bd`), p95 `0.08 ms` against a `150 ms` budget with 600 samples, zero raw secret or
+9-character fragment in any serialized record, README numbers match `benchmarks/baseline.json`, 153/153
+unit + security tests, 26/26 E2E on `127.0.0.1:3005`.
 
 ---
 
@@ -114,7 +120,7 @@ latency under target, README numbers match `benchmark-report.json`.
 | 2 | 2026-11-30 | `COMPLETE` | 74/74 units in 5 files; 10 byte-identical offline `--json` runs; 404 → 95/CRITICAL/exit 1; typosquat +35; clean → exit 0; invalid name → exit 2; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001 and 3002 |
 | 3 | 2026-11-30 | `COMPLETE` | 108/108 units in 7 files; real-git hook blocks `.env` and allows `.env.example`; redaction asserted against serialized store; 200 KB line < 100 ms; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001/3002/3003 |
 | 4 | 2026-11-30 | `COMPLETE` | 143/143 units in 10 files; 26/26 E2E across `1440x900` and `375x812`; 20-fixture benchmark persists at 100%; XSS payload inert; `no-store` on both handlers; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001–3004 |
-| 5 | — | `NOT STARTED` | — |
+| 5 | 2026-11-30 | `COMPLETE` | 153/153 units + security in 11 files; 60/60 benchmark fixtures with 0 false negatives; two byte-identical runs (`06ba859e26bd`); p95 0.08 ms / 600 samples; zero secret leakage; 26/26 E2E on `127.0.0.1:3005`; README synced to `benchmarks/baseline.json`; `tsc`/lint/build exit 0; `http=000` on 3001–3005 |
 
 ---
 
@@ -451,3 +457,65 @@ Two test assertions were corrected during the pass, both because the assertion w
 product: an E2E check counted Next's own hydration `<script>` as an injected node (it now inspects
 `innerHTML` for unescaped tags and excludes the flight payload), and a unit test wrote into
 `.slopguard/` before creating the directory.
+
+---
+
+## 9. Pass 5 Verification Evidence
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; `ls -1 .agents/skills | wc -l` = `76`; all 18 skills named
+by the Pass 5 prompt verified present; `3001`–`3005` all `http=000`; Passes 1–4 committed as `b1de176`
+before the first Pass 5 edit.
+
+Baseline run (the authoritative gate):
+
+```
+npm run bench -- --write-baseline --repeat 2 --assert-identical
+slopguard bench: 2 runs are byte-identical: verdictDigest 06ba859e26bd
+slopguard bench: 60/60 fixtures matched · pass rate 100.0% · p50 0.01 ms · p95 0.08 ms · 600 samples
+BENCH_EXIT=0
+```
+
+`benchmarks/baseline.json` (deterministic half only — no timestamps, ids or durations):
+
+```
+corpusDigest  14e57fb3eb09836b923d2f53bbc55f1e98ef2819edabf5bea55b493d92215c35
+verdictDigest 06ba859e26bd49f1f0cea03b179988c77b739be7ea8dbf6f9f9371b36993febb
+totalFixtures 60   passed 60   failed 0   falseNegatives 0   falsePositives 0   passRatePct 100
+```
+
+Full gate list, verbatim:
+
+```
+npm test          → Test Files 11 passed (11)   Tests 153 passed (153)
+npx tsc --noEmit  → TSC_EXIT=0
+npm run lint      → LINT_EXIT=0 (zero warnings)
+npm run build     → BUILD_EXIT=0
+  Route (app): ƒ /  ○ /_not-found  ƒ /api/audit  ƒ /api/benchmark/run  ƒ /benchmark  ƒ /secrets  ƒ /supply-chain
+  ƒ Proxy (Middleware)
+npx playwright test → 26 passed (13.4s) on http://127.0.0.1:3005
+check react --offline --json                  → exit 0
+check react-dom-router-pro-x --offline --json  → score 95, exit 1
+```
+
+The new security suite (`tests/security/adversarial-benchmark.test.ts`, 5 tests) proves:
+
+| Property | Assertion |
+| --- | --- |
+| Coverage | `totalFixtures 60`, every category `total 10` / `passed 10` |
+| False negatives | `falseNegatives 0`, `falsePositives 0`, `passRatePct 100` |
+| Reproducibility | two runs share `corpusDigest` and `verdictDigest` |
+| Latency | `p95Ms < BENCHMARK_P95_BUDGET_MS` (150), `sampleCount 600` |
+| Leakage | no `SECRET_SAMPLES` value and no 9-character fragment of one appears in the report, the deterministic half or `.slopguard/audit.json` |
+| README sync | README carries `**60/60**`, both digest prefixes and every category row from `benchmarks/baseline.json` |
+
+Two behaviours were corrected during this pass because the assertion was wrong, not the product: the
+entropy fixture now asserts exactly 19 characters for the below-floor case (the original string was 20), and
+the emoji fixture compares code points against UTF-16 length minus the two surrogate pairs. The detectors
+gained three real fixes found by the corpus: whole-token lifecycle matching (so `finish.js` no longer matches
+`sh`), a typosquat length floor (so `ws`, `qs`, `ms` are not proximity hits), and a `cross-env` corpus entry
+so `crossenv` is a separator-confusion hit.
+
+All five passes are committed: Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 last. `git status
+--short` is empty. The Pass 5 commit SHA is reported in the pass log rather than written here: an amend
+rewrites its own hash, so a document inside that commit cannot name it.
+

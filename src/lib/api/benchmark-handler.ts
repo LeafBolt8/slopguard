@@ -16,7 +16,14 @@ const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_CONFLICT = 409;
+const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const HTTP_INTERNAL_ERROR = 500;
+
+const JSON_CONTENT_TYPE_PREFIX = "application/json";
+
+/** One run at a time: two suites in one process would corrupt the summary. */
+let benchmarkRunInFlight = false;
 
 const MAX_BODY_DEPTH = 5;
 
@@ -85,6 +92,31 @@ function refused(status: number, error: string): BenchmarkRunResult {
   return { status, body: { error } };
 }
 
+/**
+ * The runner takes no input at all, so any key anywhere in the body is a
+ * rejection. This is stricter than the path-like check: an empty body `{}` or
+ * `[]` is accepted, but `{ "note": "run it" }` is refused.
+ */
+export function containsAnyKey(value: unknown, depth = 0): boolean {
+  if (depth > MAX_BODY_DEPTH) {
+    return true;
+  }
+
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  if (Object.keys(value).length > 0) {
+    return true;
+  }
+
+  return false;
+}
+
 export async function handleBenchmarkRun(
   request: Request,
   options: BenchmarkRunOptions = {},
@@ -101,6 +133,15 @@ export async function handleBenchmarkRun(
   let payload: unknown = {};
 
   if (rawBody.trim().length > 0) {
+    const contentType = request.headers.get("content-type") ?? "";
+
+    if (!contentType.trim().toLowerCase().startsWith(JSON_CONTENT_TYPE_PREFIX)) {
+      return refused(
+        HTTP_UNSUPPORTED_MEDIA_TYPE,
+        "the request body must be application/json",
+      );
+    }
+
     try {
       payload = JSON.parse(rawBody);
     } catch {
@@ -115,6 +156,16 @@ export async function handleBenchmarkRun(
     );
   }
 
+  if (containsAnyKey(payload)) {
+    return refused(HTTP_BAD_REQUEST, "the benchmark run accepts no request body keys");
+  }
+
+  if (benchmarkRunInFlight) {
+    return refused(HTTP_CONFLICT, "a benchmark run is already in flight");
+  }
+
+  benchmarkRunInFlight = true;
+
   try {
     const summary = options.run === undefined ? await runBenchmark() : await options.run();
 
@@ -126,5 +177,7 @@ export async function handleBenchmarkRun(
       HTTP_INTERNAL_ERROR,
       error instanceof Error ? error.message : "the benchmark run failed",
     );
+  } finally {
+    benchmarkRunInFlight = false;
   }
 }

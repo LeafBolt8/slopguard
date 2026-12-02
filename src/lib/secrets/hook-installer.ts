@@ -51,9 +51,13 @@ export class HookInstallError extends Error {
   }
 }
 
-/** Shell-safe absolute path: forward slashes, no expansion characters. */
+/**
+ * POSIX single-quoted absolute path: forward slashes, and an embedded `'`
+ * written as `'\''`. Spaces, `$`, `"` and `(` in `C:\Program Files\nodejs`
+ * are all literal, and no character can end the quoting early.
+ */
 function toShellPath(target: string): string {
-  return target.replace(/\\/g, "/").replace(/"/g, '\\"').replace(/\$/g, "\\$");
+  return `'${target.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
 }
 
 function resolveGitDirectory(repoRoot: string): string {
@@ -85,10 +89,10 @@ function buildHookScript(): string {
     `# ${SLOPGUARD_HOOK_MARKER}. Bypass once with: git commit --no-verify`,
     "# Installed by `slopguard install-hook`; run it again to refresh this file.",
     "",
-    `NODE_BIN="${toShellPath(process.execPath)}"`,
-    `TSX_CLI="${toShellPath(TSX_CLI_PATH)}"`,
-    `SLOPGUARD_CLI="${toShellPath(CLI_ENTRY_PATH)}"`,
-    `SLOPGUARD_TSCONFIG="${toShellPath(TSCONFIG_PATH)}"`,
+    `NODE_BIN=${toShellPath(process.execPath)}`,
+    `TSX_CLI=${toShellPath(TSX_CLI_PATH)}`,
+    `SLOPGUARD_CLI=${toShellPath(CLI_ENTRY_PATH)}`,
+    `SLOPGUARD_TSCONFIG=${toShellPath(TSCONFIG_PATH)}`,
     "",
     'if [ -f "$TSX_CLI" ] && [ -f "$SLOPGUARD_CLI" ]; then',
     '  if [ -f "$SLOPGUARD_TSCONFIG" ]; then',

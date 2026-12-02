@@ -8,7 +8,7 @@
 
 export const UI_HOST = "127.0.0.1";
 
-export const DEFAULT_UI_PORT = 3004;
+export const DEFAULT_UI_PORT = 3005;
 
 export const MIN_TCP_PORT = 1;
 

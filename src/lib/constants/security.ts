@@ -92,6 +92,43 @@ export const DUMMY_SECRET_MARKERS = [
   "xxx",
 ] as const;
 
+/**
+ * Windows `fs.renameSync` fails with `EPERM`/`EBUSY` while another process
+ * (an editor, a virus scanner, the Next dev server) holds the target open.
+ * Five short retries turn that transient window into a successful write.
+ */
+export const ATOMIC_RENAME_MAX_RETRIES = 5;
+export const ATOMIC_RENAME_BACKOFF_MS = 15;
+
+/** A manifest larger than this is refused before it is read or parsed. */
+export const MAX_MANIFEST_BYTES = 5 * 1024 * 1024;
+
+/** Windows device names that `fs` resolves to hardware, never to a file. */
+export const WINDOWS_RESERVED_DEVICE_NAMES = [
+  "CON",
+  "PRN",
+  "AUX",
+  "NUL",
+  "COM1",
+  "COM2",
+  "COM3",
+  "COM4",
+  "COM5",
+  "COM6",
+  "COM7",
+  "COM8",
+  "COM9",
+  "LPT1",
+  "LPT2",
+  "LPT3",
+  "LPT4",
+  "LPT5",
+  "LPT6",
+  "LPT7",
+  "LPT8",
+  "LPT9",
+] as const;
+
 export const MAX_AUDIT_RECORDS = 500;
 export const MAX_BENCHMARK_RUNS = 20;
 
@@ -104,6 +141,22 @@ export const NEW_PACKAGE_AGE_DAYS = 30;
 export const LOW_DOWNLOAD_THRESHOLD = 100;
 export const TYPOSQUAT_MAX_DISTANCE = 2;
 export const TYPOSQUAT_MIN_DISTANCE = 1;
+
+/**
+ * When a fallback corpus is injected, a 2-character name is one edit away from
+ * half of it, so proximity means nothing. The CLI always passes
+ * `TOP_NPM_CORPUS`, where an exact hit wins — only a *fallback* corpus needs
+ * this floor.
+ */
+export const TYPOSQUAT_MIN_NAME_LENGTH = 4;
+
+/**
+ * Benchmark measurement contract. The suite discards one warm-up pass, then
+ * measures `BENCHMARK_MEASURE_ITERATIONS` passes over all 60 fixtures.
+ */
+export const BENCHMARK_WARMUP_PASSES = 1;
+export const BENCHMARK_MEASURE_ITERATIONS = 10;
+export const BENCHMARK_P95_BUDGET_MS = 150;
 
 /** Hard ceiling on a single registry response body; anything larger is aborted. */
 export const MAX_REGISTRY_RESPONSE_BYTES = 262_144;
@@ -197,6 +250,7 @@ export const TOP_NPM_CORPUS = [
   "nodemailer",
   "stripe",
   "openai",
+  "cross-env",
 ] as const;
 
 export type TopNpmPackage = (typeof TOP_NPM_CORPUS)[number];

@@ -172,6 +172,13 @@ describe("entropy helpers", () => {
 
     expect(isDummySecretValue(HIGH_ENTROPY_PASSWORD)).toBe(false);
   });
+
+  it("does not treat a real secret that merely starts with a dummy marker as dummy", () => {
+    const anchored = "changemeZx9Qm2Lp7Rt4Vw8";
+
+    expect(isDummySecretValue(anchored)).toBe(false);
+    expect(ruleIds(`DB_PASSWORD=${anchored}`)).toContain("SG-SEC-010");
+  });
 });
 
 describe("evaluateStagedFilePath", () => {

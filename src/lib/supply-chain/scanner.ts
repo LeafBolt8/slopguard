@@ -10,7 +10,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
-import { AUDIT_SCHEMA_VERSION, EXIT_CODES, type ExitCode } from "@/lib/constants/security";
+import {
+  AUDIT_SCHEMA_VERSION,
+  EXIT_CODES,
+  MAX_MANIFEST_BYTES,
+  WINDOWS_RESERVED_DEVICE_NAMES,
+  type ExitCode,
+} from "@/lib/constants/security";
 import { appendSupplyChainScans } from "@/lib/store/audit-store";
 import type {
   AuditStore,
@@ -54,8 +60,26 @@ export interface SupplyChainScanOutcome {
   store: AuditStore | null;
 }
 
+const IS_WINDOWS = process.platform === "win32";
+
+/** Windows paths compare case-insensitively; POSIX paths do not. */
+function comparablePath(value: string): string {
+  return IS_WINDOWS ? value.toLowerCase() : value;
+}
+
+/** `CON`, `NUL`, `com1.txt` … resolve to hardware on Windows, never a file. */
+function isReservedWindowsDeviceName(fileName: string): boolean {
+  if (!IS_WINDOWS) {
+    return false;
+  }
+
+  const stem = fileName.split(".")[0]?.toUpperCase() ?? "";
+
+  return (WINDOWS_RESERVED_DEVICE_NAMES as readonly string[]).includes(stem);
+}
+
 function isStrictlyInside(root: string, candidate: string): boolean {
-  const relativePath = relative(root, candidate);
+  const relativePath = relative(comparablePath(root), comparablePath(candidate));
 
   if (relativePath.length === 0 || isAbsolute(relativePath)) {
     return false;
@@ -91,12 +115,27 @@ export function resolveManifestPath(manifestPath: string, repoRoot: string): Man
     return { ok: false, reason: `the manifest must live inside ${root}` };
   }
 
+  const fileName = candidate.slice(candidate.lastIndexOf(sep) + 1);
+
+  if (isReservedWindowsDeviceName(fileName)) {
+    return { ok: false, reason: `${fileName} is a reserved device name, not a file` };
+  }
+
   if (!existsSync(candidate)) {
     return { ok: false, reason: `no manifest found at ${candidate}` };
   }
 
-  if (!statSync(candidate).isFile()) {
+  const stats = statSync(candidate);
+
+  if (!stats.isFile()) {
     return { ok: false, reason: `the manifest at ${candidate} is not a file` };
+  }
+
+  if (stats.size > MAX_MANIFEST_BYTES) {
+    return {
+      ok: false,
+      reason: `the manifest at ${candidate} exceeds ${MAX_MANIFEST_BYTES} bytes`,
+    };
   }
 
   let realRoot: string;
@@ -130,7 +169,11 @@ export function readManifestDependencies(
   let payload: unknown;
 
   try {
-    payload = JSON.parse(readFileSync(resolved.manifestPath, "utf8"));
+    const text = readFileSync(resolved.manifestPath, "utf8");
+    // Windows editors happily save a UTF-8 BOM; JSON.parse rejects it.
+    const withoutBom = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+
+    payload = JSON.parse(withoutBom);
   } catch (error) {
     return {
       ok: false,

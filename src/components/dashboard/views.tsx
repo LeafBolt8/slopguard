@@ -319,11 +319,95 @@ export function BenchmarkDashboard({ store }: { store: AuditStore }) {
           tone={view.falseNegatives > 0 ? "block" : "pass"}
         />
         <Metrics.Item
+          label="p95 latency"
+          value={view.p95Label}
+          hint="In-process detector latency over the corpus."
+          tone="info"
+        />
+        <Metrics.Item
           label="Runs stored"
           value={view.runCount}
           hint="Most recent 20 runs are retained."
         />
       </Metrics>
+
+      <section className="min-w-0 rounded-lg border border-subtle bg-surface">
+        <header className="min-w-0 border-b border-subtle px-4 py-3">
+          <h2 className="text-sm font-semibold tracking-wide text-primary">Reproducibility</h2>
+          <p className="mt-1 text-xs text-muted">
+            Two consecutive runs must agree on these digests. Latency is excluded from both.
+          </p>
+        </header>
+        <div className="min-w-0 px-4 py-4">
+          {view.latest === null ? (
+            <p className="text-sm leading-relaxed text-secondary">
+              No run recorded yet. The corpus digest appears here on the first run.
+            </p>
+          ) : (
+            <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+              <div className="min-w-0">
+                <dt className="text-xs uppercase tracking-wider text-muted">Corpus digest</dt>
+                <dd className="mt-1 break-all font-mono text-xs text-primary">
+                  {view.corpusDigest}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs uppercase tracking-wider text-muted">Verdict digest</dt>
+                <dd className="mt-1 break-all font-mono text-xs text-primary">
+                  {view.verdictDigest}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs uppercase tracking-wider text-muted">Samples</dt>
+                <dd className="mt-1 font-mono text-xs tabular-nums text-secondary">
+                  {view.sampleCount}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      </section>
+
+      <section className="min-w-0 rounded-lg border border-subtle bg-surface">
+        <header className="min-w-0 border-b border-subtle px-4 py-3">
+          <h2 className="text-sm font-semibold tracking-wide text-primary">Category breakdown</h2>
+          <p className="mt-1 text-xs text-muted">
+            10 fixtures per category, each calling the real detector.
+          </p>
+        </header>
+        <div className="min-w-0 px-4 py-4">
+          {view.categoryBreakdown.length === 0 ? (
+            <p className="text-sm leading-relaxed text-secondary">
+              No breakdown recorded yet. Every category appears after a run.
+            </p>
+          ) : (
+            <DataTable.Root label="Benchmark category breakdown">
+              <DataTable.Head
+                columns={["Category", "Fixtures", "Passed", "False negatives", "Pass rate"]}
+              />
+              <DataTable.Body>
+                {view.categoryBreakdown.map((entry) => (
+                  <DataTable.Row key={entry.category}>
+                    <DataTable.Cell className="text-primary">{entry.category}</DataTable.Cell>
+                    <DataTable.Cell mono numeric className="text-secondary">
+                      {entry.total}
+                    </DataTable.Cell>
+                    <DataTable.Cell mono numeric className="text-secondary">
+                      {entry.passed}
+                    </DataTable.Cell>
+                    <DataTable.Cell mono numeric className="text-warn">
+                      {entry.falseNegatives}
+                    </DataTable.Cell>
+                    <DataTable.Cell mono numeric className="text-muted">
+                      {entry.passRatePct.toFixed(1)}%
+                    </DataTable.Cell>
+                  </DataTable.Row>
+                ))}
+              </DataTable.Body>
+            </DataTable.Root>
+          )}
+        </div>
+      </section>
 
       <BenchmarkRunner initialSummary={view.latest} />
     </div>
