@@ -1,0 +1,236 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguard";
+
+const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
+
+const XSS_IMAGE = '<img src=x onerror=alert(1)>';
+const XSS_SCRIPT = '"><script>alert(1)</script>';
+const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";
+const REDACTED_PREVIEW = "ghp_...7654";
+
+const SEEDED_AT = "2026-11-30T12:00:00.000Z";
+
+function scan(overrides: Partial<SupplyChainScanRecord>): SupplyChainScanRecord {
+  return {
+    id: "seed",
+    scannedAt: SEEDED_AT,
+    source: "check",
+    offline: true,
+    packageName: "react",
+    version: "19.3.1",
+    score: 0,
+    severity: "LOW",
+    blocked: false,
+    signals: [],
+    typosquatTarget: null,
+    levenshteinDistance: null,
+    ...overrides,
+  };
+}
+
+function seededStore(): AuditStore {
+  return {
+    schemaVersion: "1.0.0",
+    createdAt: SEEDED_AT,
+    updatedAt: SEEDED_AT,
+    supplyChainScans: [
+      scan({
+        id: "seed-xss",
+        packageName: XSS_IMAGE,
+        version: null,
+        score: 95,
+        severity: "CRITICAL",
+        blocked: true,
+        signals: [
+          {
+            code: "NON_EXISTENT_PACKAGE",
+            weight: 95,
+            detail: `the registry has no record of ${XSS_SCRIPT}`,
+          },
+        ],
+      }),
+      scan({
+        id: "seed-typo",
+        packageName: "recat",
+        version: "1.0.3",
+        score: 100,
+        severity: "CRITICAL",
+        blocked: true,
+        typosquatTarget: "react",
+        levenshteinDistance: 2,
+        signals: [
+          { code: "TYPOSQUAT_PROXIMITY", weight: 35, detail: "edit distance 2 from react" },
+          { code: "NEW_PACKAGE_AGE", weight: 25, detail: "published 5 day(s) before the scan" },
+        ],
+      }),
+      scan({ id: "seed-clean", packageName: "react", score: 0 }),
+    ],
+    secretScans: [
+      {
+        id: "seed-secret",
+        scannedAt: SEEDED_AT,
+        stagedFileCount: 1,
+        blockedFiles: [".env"],
+        findings: [
+          {
+            ruleId: "SG-SEC-003",
+            ruleName: "GitHub Tokens",
+            file: ".env",
+            line: 2,
+            preview: REDACTED_PREVIEW,
+            entropyBits: null,
+          },
+        ],
+        blocked: true,
+      },
+    ],
+    benchmarkRuns: [],
+  };
+}
+
+let previousAuditFile: string | null = null;
+
+test.beforeAll(() => {
+  previousAuditFile = existsSync(AUDIT_FILE) ? readFileSync(AUDIT_FILE, "utf8") : null;
+  mkdirSync(dirname(AUDIT_FILE), { recursive: true });
+  writeFileSync(AUDIT_FILE, `${JSON.stringify(seededStore(), null, 2)}\n`, "utf8");
+});
+
+test.afterAll(() => {
+  if (previousAuditFile === null) {
+    rmSync(AUDIT_FILE, { force: true });
+    return;
+  }
+
+  writeFileSync(AUDIT_FILE, previousAuditFile, "utf8");
+});
+
+test("the supply-chain inspector renders scored rows with token-coloured badges", async ({
+  page,
+}) => {
+  const response = await page.goto("/supply-chain", { waitUntil: "load" });
+
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Supply-Chain Inspector");
+  await expect(page.getByText("recat", { exact: true })).toBeVisible();
+  await expect(page.getByText("react (±2)", { exact: false })).toBeVisible();
+  await expect(page.getByText("CRITICAL").first()).toBeVisible();
+
+  await page.getByText("2 signal(s)").first().click();
+  await expect(page.getByText("TYPOSQUAT_PROXIMITY").first()).toBeVisible();
+});
+
+test("the secrets log shows redacted previews only", async ({ page }) => {
+  const response = await page.goto("/secrets", { waitUntil: "load" });
+
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByText(REDACTED_PREVIEW, { exact: true })).toBeVisible();
+  await expect(page.getByText("SG-SEC-003", { exact: true })).toBeVisible();
+  await expect(page.getByText("GitHub Tokens", { exact: true })).toBeVisible();
+
+  const bodyText = await page.evaluate(() => document.body.textContent ?? "");
+
+  expect(bodyText).not.toContain(RAW_GITHUB_TOKEN);
+});
+
+test("an untrusted package name renders as inert text", async ({ page }) => {
+  const dialogs: string[] = [];
+
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+
+  await page.goto("/supply-chain", { waitUntil: "load" });
+
+  await expect(page.getByText(XSS_IMAGE, { exact: false })).toBeVisible();
+
+  const domState = await page.evaluate(() => {
+    const html = document.body.innerHTML;
+
+    return {
+      injectedImages: document.querySelectorAll("img[onerror]").length,
+      // Next.js serialises page text into its hydration flight payload, so the
+      // literal string appears there as escaped JSON data. Only an unescaped
+      // tag or a script outside that payload would be a real injection.
+      rawImageTag: html.includes("<img src=x onerror=alert(1)>"),
+      rawScriptTag: html.includes("<script>alert(1)</script>"),
+      injectedScripts: Array.from(document.scripts).filter((script) => {
+        const text = script.textContent ?? "";
+        return text.includes("alert(1)") && !text.includes("self.__next_f");
+      }).length,
+      bodyText: document.body.textContent ?? "",
+    };
+  });
+
+  expect(domState.injectedImages).toBe(0);
+  expect(domState.injectedScripts).toBe(0);
+  expect(domState.rawImageTag).toBe(false);
+  expect(domState.rawScriptTag).toBe(false);
+  expect(domState.bodyText).toContain(XSS_IMAGE);
+  expect(domState.bodyText).toContain(XSS_SCRIPT);
+  expect(dialogs).toEqual([]);
+});
+
+test("GET /api/audit returns the seeded store with no-store", async ({ request }) => {
+  const response = await request.get("/api/audit");
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+
+  const body = (await response.json()) as AuditStore;
+
+  expect(body.supplyChainScans).toHaveLength(3);
+  expect(body.secretScans).toHaveLength(1);
+  expect(JSON.stringify(body)).not.toContain(RAW_GITHUB_TOKEN);
+});
+
+test("POST /api/benchmark/run runs the corpus and persists the summary", async ({ request }) => {
+  const response = await request.post("/api/benchmark/run", {
+    headers: { origin: "http://127.0.0.1:3004" },
+    data: {},
+  });
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+
+  const body = (await response.json()) as {
+    summary: { totalFixtures: number; passed: number; failed: number; falseNegatives: number };
+  };
+
+  expect(body.summary.totalFixtures).toBeGreaterThanOrEqual(18);
+  expect(body.summary.failed).toBe(0);
+  expect(body.summary.passed).toBe(body.summary.totalFixtures);
+  expect(body.summary.falseNegatives).toBe(0);
+
+  const audit = (await (await request.get("/api/audit")).json()) as AuditStore;
+
+  expect(audit.benchmarkRuns).toHaveLength(1);
+  expect(audit.benchmarkRuns[0]?.passRatePct).toBe(100);
+});
+
+test("POST /api/benchmark/run refuses a client-supplied filesystem path", async ({ request }) => {
+  const response = await request.post("/api/benchmark/run", {
+    headers: { origin: "http://127.0.0.1:3004" },
+    data: { manifest: "../../etc/passwd" },
+  });
+
+  expect(response.status()).toBe(400);
+
+  const body = (await response.json()) as { error: string };
+
+  expect(body.error).toContain("filesystem path");
+});
+
+test("POST /api/benchmark/run refuses a foreign origin", async ({ request }) => {
+  const response = await request.post("/api/benchmark/run", {
+    headers: { origin: "https://evil.example" },
+    data: {},
+  });
+
+  expect(response.status()).toBe(403);
+});

@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 1 is next** (not started).
-Last completed pass: **Pass 0 — COMPLETE**.
+Current pass: **Pass 5 is next** (not started).
+Last completed pass: **Pass 4 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -38,42 +38,61 @@ Delivered:
 
 Gate evidence: recorded in section 4 below.
 
-### Pass 1 — NOT STARTED
+### Pass 1 — COMPLETE
 
-Deliverables: npm scaffold; Next.js 16 + React 19 + TypeScript `strict`; Tailwind CSS v4; Vitest with
-`exclude: [".agents/**", ".claude/**"]`; Playwright config; ESLint `--max-warnings=0`; `theme.ts`
-(13 tokens from Section C); `security.ts` (exit codes, thresholds, weights, entropy config); core types
-from Section D; atomic audit store per invariant B.5; App Router shell for the four routes.
+Delivered: `package.json` (npm locked, `type: module`) and `package-lock.json`; Next.js 16.4.6 +
+React 19.3.1 + TypeScript 5.9.3 with `strict`, `forceConsistentCasingInFileNames`,
+`noUncheckedIndexedAccess`; Tailwind CSS 4.3.5 via `@tailwindcss/postcss`; Vitest 3.2.7 with
+explicit `exclude` of `.agents/**`, `.claude/**`, `node_modules/**`, `.next/**`, `tests/e2e/**`;
+Playwright with managed loopback webServer and `desktop`/`mobile` projects; flat ESLint with
+`--max-warnings=0` and `@typescript-eslint/no-explicit-any` as an error; `theme.ts` (13 tokens),
+`security.ts`, `slopguard.ts`, `redact.ts`, atomic `audit-store.ts`; `AppShell` plus four dynamic
+routes and `GET /api/audit`; lowercase `public/favicon.ico` and `public/logo-shield.svg`.
 
-Gate: `npm run build`, `npx tsc --noEmit`, `npm run lint`, `npm test` all exit 0; dev server on
-`127.0.0.1:3001` answers HTTP 200; preview registered; then teardown verified.
+Gate result: `npx tsc --noEmit` exit 0; `npm test` 14/14 passing; `npm run lint` exit 0 with zero
+warnings; `npm run build` exit 0 with the expected route table; `npx playwright test` 12/12 passing
+across `1440x900` and `375x812`; `http=000` after the managed server shut down.
 
-### Pass 2 — NOT STARTED
+### Pass 2 — COMPLETE
 
-Deliverables: `src/cli/` entrypoint with `parseArgs`; `RegistryClient` interface plus live and mock
-adapters; strict package-name validation before URL construction; Levenshtein detector against
-`TOP_NPM_CORPUS`; lifecycle analyzer with `MAX_SCAN_LINE_LENGTH`; scoring per Section D.2; audit
-records persisted atomically.
+Delivered: `src/cli/index.ts` on `node:util` `parseArgs` (`check <pkg...>` and `audit`, both with
+`--offline` / `--json` / `--manifest`); `src/lib/supply-chain/` split into `package-validator.ts`,
+`levenshtein.ts`, `registry-client.ts`, `lifecycle-analyzer.ts`, `scorer.ts`, `scanner.ts`; the
+`RegistryClient` boundary with a deterministic mock and a hardened live npm adapter; strict name
+validation before any URL exists; Levenshtein typosquat detection against `TOP_NPM_CORPUS`; a
+non-backtracking lifecycle analyzer bounded by `MAX_SCAN_LINE_LENGTH`; additive scoring per Section
+D.2; atomic persistence through `appendSupplyChainScans`; `bin`/`cli` entries in `package.json`.
 
-Gate: offline determinism (10 identical runs), 404 → 95/CRITICAL/exit 1, typosquat distance 1–2 → 35,
-clean package → exit 0, invalid package name rejected locally with no network call.
+Gate: offline determinism holds (10 byte-identical `--json` runs), 404 → 95 / `CRITICAL` / exit `1`,
+typosquat distance `1`–`2` → `+35`, clean package → exit `0`, invalid name rejected locally with exit
+`2` and no request.
 
-### Pass 3 — NOT STARTED
+### Pass 3 — COMPLETE
 
-Deliverables: `scan-staged` reading `git diff --cached` plus staged filenames; `install-hook` writing
-`.git/hooks/pre-commit`; rules `SG-SEC-001`..`SG-SEC-010`; Shannon entropy gate; redaction per B.1;
-blocked-file patterns with `.env` allowlist.
+Delivered: `src/lib/secrets/` (`staged-file-policy.ts`, `entropy.ts`, `rules.ts`, `diff-parser.ts`,
+`git-gatekeeper.ts`, `hook-installer.ts`); rules `SG-SEC-001`..`SG-SEC-010` with every hit redacted
+before it leaves the matcher; basename policy with the `.env.example` / `.env.sample` /
+`.env.template` allowlist evaluated first; unified-diff parser tracking `+++ b/<path>` and 1-based
+line numbers with per-line truncation at `MAX_SCAN_LINE_LENGTH`; `runStagedSecretScan` over
+`execFileSync("git", args, { shell: false })` with atomic `appendSecretScan`; POSIX `pre-commit`
+installer with a `--force` guard; CLI `scan-staged [--json]` and `install-hook [--force]`.
 
-Gate: hook blocks a staged `.env` commit, `.env.example` commits, each rule has positive and negative
-fixtures, redaction asserted against serialized output, oversize line bounded, `shell: false` verified.
+Gate: the installed hook blocks a staged `.env` commit and `.env.example` commits cleanly in a real
+temporary repository, every rule has positive and negative fixtures, the serialized record contains no
+raw secret, a 200 KB single line finishes far under 100 ms, and `shell: false` is asserted statically.
 
-### Pass 4 — NOT STARTED
+### Pass 4 — COMPLETE
 
-Deliverables: `slopguard ui` on `127.0.0.1`; four pages; `GET /api/audit`; `POST /api/benchmark/run`;
-compound components; token-only styling; escaped untrusted metadata.
+Delivered: `src/components/dashboard/` compound components (`DataTable`, `Badge`, `Metrics`,
+`SignalDrawer`, `BenchmarkRunner`) composed into four views; `src/lib/dashboard/audit-view.ts` with
+`loadAuditStore` and the view builders; `src/lib/benchmark/runner.ts` with 20 deterministic fixtures
+across six categories, each calling the real detector; `src/lib/api/loopback.ts` and
+`benchmark-handler.ts` for the loopback/origin guard and path refusal; `slopguard ui [--port]` through
+`src/lib/ui/ui-server.ts`; thin pages over the new views.
 
-Gate: loopback-only bind, redacted secret log, inert XSS payload, zero inline hex in `.tsx`, no-store on
-API responses.
+Gate: loopback-only bind (`-H 127.0.0.1`, never `0.0.0.0`), `/secrets` redacted previews only, seeded
+XSS payload inert with no injected DOM node, zero inline hex outside `theme.ts`, `no-store` on both API
+handlers, 26 E2E cases green across both viewports.
 
 ### Pass 5 — NOT STARTED
 
@@ -91,10 +110,10 @@ latency under target, README numbers match `benchmark-report.json`.
 | Pass | Date | Status | Evidence |
 | --- | --- | --- | --- |
 | 0 | 2026-11-29 | `COMPLETE` | Git initialized on `main`; LF config confirmed; 76 skills verified in `.agents/skills/`; self-audit clean; `.gitattributes` + 4 documents written; zero placeholders; Section A–E present; scan for stray `.tmp-*` empty; `127.0.0.1:3001` closed (`http=000`) |
-| 1 | — | `NOT STARTED` | — |
-| 2 | — | `NOT STARTED` | — |
-| 3 | — | `NOT STARTED` | — |
-| 4 | — | `NOT STARTED` | — |
+| 1 | 2026-11-29 | `COMPLETE` | `tsc` 0 errors; Vitest 14/14; ESLint 0 warnings (exit 0); build exit 0 with five routes; Playwright 12/12 in both viewports with 0 console errors and 0 horizontal overflow; `http=000` after teardown |
+| 2 | 2026-11-30 | `COMPLETE` | 74/74 units in 5 files; 10 byte-identical offline `--json` runs; 404 → 95/CRITICAL/exit 1; typosquat +35; clean → exit 0; invalid name → exit 2; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001 and 3002 |
+| 3 | 2026-11-30 | `COMPLETE` | 108/108 units in 7 files; real-git hook blocks `.env` and allows `.env.example`; redaction asserted against serialized store; 200 KB line < 100 ms; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001/3002/3003 |
+| 4 | 2026-11-30 | `COMPLETE` | 143/143 units in 10 files; 26/26 E2E across `1440x900` and `375x812`; 20-fixture benchmark persists at 100%; XSS payload inert; `no-store` on both handlers; `tsc`/lint/build exit 0; zero inline hex; `http=000` on 3001–3004 |
 | 5 | — | `NOT STARTED` | — |
 
 ---
@@ -141,3 +160,294 @@ Skill self-audit:
 
 The single match is documentation of an attack pattern inside a security reference file, not
 executable code. No raw-credential exfiltration patterns and no base64 piped into a shell were found.
+
+---
+
+## 5. Pass 1 Verification Evidence
+
+Resolved toolchain versions:
+
+```
+next 16.4.6
+react 19.3.1
+tailwind 4.3.5
+vitest 3.2.7
+typescript 5.9.3
+```
+
+Line-ending enforcement on a real source file:
+
+```
+src/app/page.tsx: text: set
+src/app/page.tsx: eol: lf
+```
+
+Unit tests:
+
+```
+ ✓ tests/unit/redact.test.ts (7 tests) 5ms
+ ✓ tests/unit/audit-store.test.ts (7 tests) 29ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+```
+
+Typecheck and lint both exited 0 with no diagnostics. Build route table:
+
+```
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/audit
+├ ƒ /benchmark
+├ ƒ /secrets
+└ ƒ /supply-chain
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+```
+
+End-to-end suite (managed webServer on `127.0.0.1:3001`, `reuseExistingServer: false`):
+
+```
+Running 12 tests using 1 worker
+
+  ok  1 [desktop] › renders / cleanly at this viewport (428ms)
+  ok  2 [desktop] › renders /supply-chain cleanly at this viewport (206ms)
+  ok  3 [desktop] › renders /secrets cleanly at this viewport (194ms)
+  ok  4 [desktop] › renders /benchmark cleanly at this viewport (191ms)
+  ok  5 [desktop] › GET /api/audit returns a no-store valid store (42ms)
+  ok  6 [desktop] › navigation reaches every surface from the shell (301ms)
+  ok  7 [mobile] › renders / cleanly at this viewport (229ms)
+  ok  8 [mobile] › renders /supply-chain cleanly at this viewport (194ms)
+  ok  9 [mobile] › renders /secrets cleanly at this viewport (193ms)
+  ok 10 [mobile] › renders /benchmark cleanly at this viewport (191ms)
+  ok 11 [mobile] › GET /api/audit returns a no-store valid store (19ms)
+  ok 12 [mobile] › navigation reaches every surface from the shell (253ms)
+
+  12 passed (12.5s)
+```
+
+Hygiene gates:
+
+```
+ZERO_INLINE_HEX_CONFIRMED
+PUBLIC_LOWERCASE_CONFIRMED
+ZERO_PLACEHOLDERS_CONFIRMED
+NPM_ONLY_CONFIRMED
+http=000
+```
+
+`find . -maxdepth 3 -name ".tmp-*"` returned no paths.
+
+---
+
+## 6. Pass 2 Verification Evidence
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; `127.0.0.1:3001` closed (`http=000`); `.agents/skills/`
+reconciled against Xavi's three Explorer screenshots — 31 + 31 + 13 visible folders plus
+`writing-skills` = 76, identical to `ls -1 .agents/skills | wc -l`.
+
+Clean package (`npx tsx src/cli/index.ts check react --offline --json`):
+
+```
+{
+  "schemaVersion": "1.0.0",
+  "command": "check",
+  "offline": true,
+  "results": [
+    {
+      "packageName": "react",
+      "version": "19.3.1",
+      "score": 0,
+      "severity": "LOW",
+      "blocked": false,
+      "signals": [],
+      "typosquatTarget": null,
+      "levenshteinDistance": null
+    }
+  ],
+  "rejected": [],
+  "summary": {
+    "total": 1,
+    "scanned": 1,
+    "rejected": 0,
+    "blocked": 0,
+    "highestScore": 0
+  },
+  "exitCode": 0
+}
+EXIT=0
+```
+
+Slopsquatting target (`npx tsx src/cli/index.ts check react-dom-router-pro-x --offline --json`):
+
+```
+      "packageName": "react-dom-router-pro-x",
+      "version": null,
+      "score": 95,
+      "severity": "CRITICAL",
+      "blocked": true,
+      "signals": [
+        {
+          "code": "NON_EXISTENT_PACKAGE",
+          "weight": 95,
+          "detail": "the registry has no record of this package"
+        }
+      ],
+      "exitCode": 1
+EXIT=1
+```
+
+Unit suite:
+
+```
+ ✓ tests/unit/redact.test.ts (7 tests) 6ms
+ ✓ tests/unit/audit-store.test.ts (7 tests) 36ms
+ ✓ tests/unit/supply-chain-validator.test.ts (21 tests) 14ms
+ ✓ tests/unit/supply-chain-scorer.test.ts (19 tests) 37ms
+ ✓ tests/unit/supply-chain-cli.test.ts (20 tests) 6073ms
+   ✓ slopguard check > is byte-identical across ten offline runs  2126ms
+
+ Test Files  5 passed (5)
+      Tests  74 passed (74)
+```
+
+Gate results:
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Units | `npm test` | 74/74 passing in 5 files |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0; routes `/`, `/api/audit`, `/benchmark`, `/secrets`, `/supply-chain`; same accepted tracing advisory as Pass 1 |
+| Hex hygiene | `grep -rnE "#[0-9a-fA-F]{3,8}" src/ --exclude="theme.ts"` | `ZERO_INLINE_HEX_CONFIRMED` |
+| Public case | `find public -maxdepth 3 \| grep -E "[A-Z]"` | `PUBLIC_LOWERCASE_CONFIRMED` |
+| Markers | marker sweep across `src/`, `tests/` and the docs | `ZERO_PLACEHOLDERS_CONFIRMED` |
+| Temp files | `find . -maxdepth 3 -name ".tmp-*"` | no output |
+| Package manager | `ls pnpm-lock.yaml yarn.lock bun.lockb` | none present (`NPM_ONLY_CONFIRMED`) |
+| Teardown | `curl` on `127.0.0.1:3002` and `:3001` | `http=000` both |
+
+Pass 2 binds no HTTP port: the CLI is a terminal surface, so `3002` is verified closed at pre-flight and
+at teardown rather than served.
+
+---
+
+## 7. Pass 3 Verification Evidence
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; `ls -1 .agents/skills | wc -l` = `76`; `3001=000`,
+`3002=000`, `3003=000`.
+
+Unit suite:
+
+```
+ ✓ tests/unit/redact.test.ts (7 tests) 7ms
+ ✓ tests/unit/audit-store.test.ts (7 tests) 44ms
+ ✓ tests/unit/supply-chain-validator.test.ts (21 tests) 14ms
+ ✓ tests/unit/secrets-rules.test.ts (26 tests) 23ms
+ ✓ tests/unit/supply-chain-scorer.test.ts (19 tests) 46ms
+ ✓ tests/unit/secrets-git-gatekeeper.test.ts (8 tests) 2927ms
+ ✓ tests/unit/supply-chain-cli.test.ts (20 tests) 7377ms
+
+ Test Files  7 passed (7)
+      Tests  108 passed (108)
+```
+
+Real-repository hook cases (each in its own `mkdtemp` repository, hook installed by
+`installPreCommitHook({ repoRoot })`):
+
+```
+✓ blocks a staged .env carrying a secret and persists only redacted previews  640ms
+✓ allows a staged .env.example of dummy shapes  728ms
+✓ allows a clean source commit through the hook  701ms
+```
+
+CLI surface:
+
+```
+$ npx tsx src/cli/index.ts scan-staged --json
+{
+  "schemaVersion": "1.0.0",
+  "command": "scan-staged",
+  "stagedFileCount": 0,
+  "blockedFiles": [],
+  "findings": [],
+  "summary": { "findings": 0, "blockedFiles": 0, "truncatedLines": 0 },
+  "blocked": false,
+  "exitCode": 0
+}
+EXIT=0
+```
+
+Gate results:
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Units | `npm test` | 108/108 in 7 files |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0; routes `/`, `/api/audit`, `/benchmark`, `/secrets`, `/supply-chain` |
+| Pass 2 regression | `check react --offline --json` | `exitCode 0`, `EXIT=0` |
+| Pass 2 regression | `check react-dom-router-pro-x --offline --json` | `score 95`, `CRITICAL`, `EXIT=1` |
+| Hex hygiene | `grep -rnE "#[0-9a-fA-F]{3,8}" src/ --exclude="theme.ts"` | `ZERO_INLINE_HEX_CONFIRMED` |
+| Public case | `find public -maxdepth 3 \| grep -E "[A-Z]"` | `PUBLIC_LOWERCASE_CONFIRMED` |
+| Markers | marker sweep across `src/`, `tests/` and the docs | `ZERO_PLACEHOLDERS_CONFIRMED` |
+| Temp files | `find . -maxdepth 3 -name ".tmp-*"` | no output |
+| Package manager | `ls pnpm-lock.yaml yarn.lock bun.lockb` | none present (`NPM_ONLY_CONFIRMED`) |
+| Teardown | `curl` on `3001`, `3002`, `3003` | `3001=000  3002=000  3003=000` |
+
+Pass 3 binds no HTTP port either: `3003` is verified closed rather than served, because the gatekeeper
+is a pre-commit hook and a CLI command, not a service.
+
+---
+
+## 8. Pass 4 Verification Evidence
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; `ls -1 .agents/skills | wc -l` = `76`; `3001=000`,
+`3002=000`, `3003=000`, `3004=000`; baseline `npm test` 108/108 and `npx tsc --noEmit` exit 0 before any
+Pass 4 edit.
+
+Unit suite:
+
+```
+ Test Files  10 passed (10)
+      Tests  143 passed (143)
+```
+
+End-to-end suite (managed webServer `node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3004`,
+`reuseExistingServer: false`):
+
+```
+  ok  1 [desktop] › the supply-chain inspector renders scored rows with token-coloured badges
+  ok  2 [desktop] › the secrets log shows redacted previews only
+  ok  3 [desktop] › an untrusted package name renders as inert text
+  ok  4 [desktop] › GET /api/audit returns the seeded store with no-store
+  ok  5 [desktop] › POST /api/benchmark/run runs the corpus and persists the summary
+  ok  6 [desktop] › POST /api/benchmark/run refuses a client-supplied filesystem path
+  ok  7 [desktop] › POST /api/benchmark/run refuses a foreign origin
+  ok  8–13 [desktop] › four routes, /api/audit and navigation from the shell
+  ok 14–20 [mobile] › the same seven dashboard cases
+  ok 21–26 [mobile] › the same six shell cases
+
+  26 passed (12.5s)
+```
+
+Pass 2 regression and hygiene gates:
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Pass 2 clean | `check react --offline --json` | `CLEAN_EXIT=0` |
+| Pass 2 block | `check react-dom-router-pro-x --offline --json` | `score 95`, `exitCode 1` |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0; `/`, `/api/audit`, `/api/benchmark/run`, `/benchmark`, `/secrets`, `/supply-chain` |
+| Hex hygiene | `grep -rnE "#[0-9a-fA-F]{3,8}" src/ --exclude="theme.ts"` | `ZERO_INLINE_HEX_CONFIRMED` |
+| Public case | `find public -maxdepth 3 \| grep -E "[A-Z]"` | `PUBLIC_LOWERCASE_CONFIRMED` |
+| Markers | marker sweep across `src/`, `tests/` and the docs | `ZERO_PLACEHOLDERS_CONFIRMED` |
+| Temp files | `find . -maxdepth 3 -name ".tmp-*"` | no output |
+| Teardown | `curl` on `3001`–`3004` | `3001=000  3002=000  3003=000  3004=000` |
+
+Two test assertions were corrected during the pass, both because the assertion was wrong rather than the
+product: an E2E check counted Next's own hydration `<script>` as an injected node (it now inspects
+`innerHTML` for unescaped tags and excludes the flight payload), and a unit test wrote into
+`.slopguard/` before creating the directory.

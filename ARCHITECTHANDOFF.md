@@ -3,7 +3,36 @@
 Repository: `C:\Projects\slopguard`
 Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
-Document status: Pass 0 complete, authoritative for Pass 1 entry.
+Document status: Pass 2 complete, authoritative for Pass 3 entry.
+
+---
+
+## Verified Skill Inventory (read this first)
+
+`ls -1 .agents/skills` on disk returns exactly **76** folders — the same 76 Xavi's Explorer screenshots
+show, with zero drift. This comma-separated list is the canonical set for every session; Section A.3
+holds the same names one per line, and A.4 maps each folder to the passes it governs.
+
+```
+agent-security-audit, ask-matt, audit-ai-design-slop, brainstorming, chief-of-staff, claude-handoff,
+code-review, code-review-security, codebase-design, diagnosing-bugs, diagnosing-superpowers,
+differential-review, dispatching-parallel-agents, domain-modeling, executing-plans,
+finishing-a-development-branch, frontend-design, git-guardrails-claude-code, grill-me, grill-with-docs,
+grilling, handoff, humanizer, implement, implement-spec, improve-codebase-architecture, loop-me,
+migrate-to-shoehorn, no-ai-design-slop, nodejs-cli-best-practices, playwright-best-practices,
+playwright-cli, pr, property-based-testing, prototype, receiving-code-review, requesting-code-review,
+research, retro, scaffold-exercises, secrets-detection-patterns, security-best-practices, security-review,
+security-threat-model, setup-matt-pocock-skills, setup-pre-commit, setup-ts-deep-modules, sharp-edges,
+skill-scanner, software-factory, stride-analysis-patterns, subagent-driven-development,
+systematic-debugging, tdd, teach, test-driven-development, to-questionnaire, to-spec, to-tickets, triage,
+using-git-worktrees, using-superpowers, vercel-composition-patterns, vercel-react-best-practices,
+verification-before-completion, wait-what, wayfinder, web-design-guidelines, webapp-testing, wizard,
+writing-beats, writing-for-agents, writing-fragments, writing-plans, writing-shape, writing-skills
+```
+
+Count check: 31 + 31 + 13 = 75 from the three screenshots plus `writing-skills` = 76, identical to
+`ls -1 .agents/skills | wc -l`. No folder on disk is missing from the screenshots and no screenshot
+folder is missing from disk.
 
 ---
 
@@ -164,6 +193,14 @@ writing-skills
 
 `.claude/skills/` holds the same 76 folders; `--copy` installed into both directories, so no
 post-install reconciliation copy was required.
+
+**Screenshot reconciliation (Pass 2 pre-flight).** `.agents/skills/` was compared folder-by-folder
+against Xavi's three Explorer screenshots of `C:\Projects\slopguard\.agents\skills`. Screenshot 1 =
+31 folders (`agent-security-audit` … `playwright-best-practices`), screenshot 2 = 31 folders
+(`playwright-cli` … `using-superpowers`), screenshot 3 = 13 folders (`vercel-composition-patterns` …
+`writing-shape`). That is 75 visible folders, plus `writing-skills` present on disk, for **76 total** —
+exactly what `ls -1 .agents/skills` returns. Reconciliation result: **no additions, no removals, no
+renames**.
 
 Source of each group: `obra/superpowers` (15), `mattpocock/skills` (39), `vercel-labs/agent-skills`
 (3 selected), `anthropics/skills` (2 selected), `microsoft/playwright-cli` (1), `currents-dev/playwright-best-practices-skill`
@@ -490,7 +527,7 @@ export const SUPPLY_CHAIN_WEIGHTS = {
 | Signal | Weight | Trigger |
 | --- | --- | --- |
 | `NON_EXISTENT_PACKAGE` | 95 | Registry returns HTTP 404 — the slopsquatting target signal |
-| `DANGEROUS_LIFECYCLE_SCRIPT` | 45 | `preinstall`/`install`/`postinstall` body matches `curl`, `wget`, `bash`, `sh`, `powershell`, `pwsh`, `cmd.exe`, `eval`, `Function(`, `child_process`, `Buffer.from(..., 'base64')`, `process.env` |
+| `DANGEROUS_LIFECYCLE_SCRIPT` | 45 | `preinstall`/`install`/`postinstall` body matches `curl`, `wget`, `bash`, `sh`, `powershell`, `pwsh`, `cmd.exe`, `eval`, `Function(`, `child_process`, `Buffer.from`, `process.env` |
 | `TYPOSQUAT_PROXIMITY` | 35 | Levenshtein distance `1` or `2` against a name in `TOP_NPM_CORPUS` |
 | `NEW_PACKAGE_AGE` | 25 | `ageDays < 30` |
 | `LOW_WEEKLY_DOWNLOADS` | 20 | `weeklyDownloads < 100` |
@@ -499,8 +536,25 @@ export const SUPPLY_CHAIN_WEIGHTS = {
 
 Severity mapping: `0–24` `LOW`, `25–59` `MEDIUM`, `60–79` `HIGH`, `80–100` `CRITICAL`. Because
 `BLOCK_MIN = 60`, any finding at `HIGH` or above exits `1`. A non-existent package alone scores 95 and
-is always `CRITICAL`. The lifecycle analyzer is the only path that executes regex over untrusted
-package data and is bound by `MAX_SCAN_LINE_LENGTH`.
+is always `CRITICAL`; it is reported alone, because there is no metadata left to judge.
+
+The lifecycle analyzer never runs a regex over untrusted script text. It splits the body on line
+breaks, truncates each line at `MAX_SCAN_LINE_LENGTH`, lowercases it, and uses `String.includes` — a
+linear scan with no backtracking. A finding stores `scriptName`, `pattern` and `line` only, never the
+script text, so nothing from a hostile manifest can reach `.slopguard/audit.json`.
+
+Adapter limits added in Pass 2 (`src/lib/constants/security.ts`):
+
+```ts
+export const MAX_REGISTRY_RESPONSE_BYTES = 262_144;                     // streaming cap, then disconnect
+export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;                       // per request
+export const MOCK_REGISTRY_REFERENCE_DATE = "2026-11-30T00:00:00.000Z"; // offline replay clock
+export const MS_PER_DAY = 86_400_000;
+```
+
+`--offline` scores package age against `MOCK_REGISTRY_REFERENCE_DATE` instead of the wall clock, which
+is what makes an offline report byte-identical on any day. Mock fixture dates are expressed as “days
+before the reference instant”, so the young-package fixture cannot drift out of its band over time.
 
 ### D.3 Secret and `.env` Gatekeeper Rules
 
@@ -532,12 +586,29 @@ regardless of content.
 | `SG-SEC-007` | GCP/Firebase | `AIza` API keys and `"type": "service_account"` private-key blocks |
 | `SG-SEC-008` | Slack Tokens | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-` |
 | `SG-SEC-009` | JWT Tokens | Three Base64URL segments with a `eyJ` header prefix |
-| `SG-SEC-010` | High-Entropy Assignments | Sensitive identifiers (`token`, `secret`, `password`, `api_key`, `apikey`, `private_key`, `credential`) assigned to strings with `length >= ENTROPY_MIN_LENGTH` and Shannon entropy `>= ENTROPY_THRESHOLD_BITS` |
+| `SG-SEC-010` | High-Entropy Assignments | Sensitive identifiers (`token`, `secret`, `password`, `passwd`, `api_key`, `apikey`, `private_key`, `credential`, `auth_token`) assigned to strings with `length >= ENTROPY_MIN_LENGTH` and Shannon entropy `>= ENTROPY_THRESHOLD_BITS` |
 
 Every match is reported as `{ ruleId, file, line, preview }` where `preview = redactSecret(match)` per
 B.1. `SG-SEC-010` skips allowlisted dummy-value shapes (`changeme`, `<...>`, `xxx`, `your_`, `${VAR}`)
 to keep false positives out of the pre-commit path, and is always capped by
 `MAX_SCAN_LINE_LENGTH`.
+
+**Implementation (Pass 3) — `src/lib/secrets/`:**
+
+| Module | Responsibility |
+| --- | --- |
+| `staged-file-policy.ts` | `evaluateStagedFilePath`; allowlist first, then `BLOCKED_STAGED_FILES.patterns`, basename-only and case-insensitive |
+| `entropy.ts` | `calculateShannonEntropy` (base-2, O(n)) and `isDummySecretValue` (`DUMMY_SECRET_MARKERS`, `<...>`, `${...}`) |
+| `rules.ts` | `evaluateSecretRules`; SG-SEC-001..010 in id order, one hit per rule per line, every hit redacted before it leaves the module |
+| `diff-parser.ts` | `scanStagedDiffContent`; `+++ b/<path>` targets, `@@ -a,b +c,d @@` line tracking, added lines only, per-line truncation with a `truncatedLines` counter |
+| `git-gatekeeper.ts` | `runStagedSecretScan`; `execFileSync("git", args, { shell: false, maxBuffer: 10 MiB })`, work-tree probe, atomic `appendSecretScan`, exit 0/1/2 |
+| `hook-installer.ts` | `installPreCommitHook`; `.git` directory or `gitdir:` pointer, LF POSIX script, `0o755`, refuses an unrelated hook without `--force` |
+
+**Hook contract.** `install-hook` writes `.git/hooks/pre-commit` (`#!/usr/bin/env sh`, LF, `0o755`).
+The script exports `TSX_TSCONFIG_PATH` and runs the toolchain that installed it (absolute node + tsx +
+CLI paths), so the gate still works from a worktree or submodule that has no `node_modules`; it then
+falls back to `node_modules/.bin/tsx` and finally to `npx --no-install tsx src/cli/index.ts scan-staged`.
+`git commit --no-verify` remains the documented, deliberate bypass.
 
 ### D.4 TypeScript Interfaces and `.slopguard/audit.json` Schema
 
@@ -576,6 +647,39 @@ export interface SupplyChainScanRecord {
   levenshteinDistance: number | null;
 }
 
+export interface SupplyChainReportEntry {
+  packageName: string;
+  version: string | null;
+  score: number;
+  severity: RiskSeverity;
+  blocked: boolean;
+  signals: SupplyChainSignal[];
+  typosquatTarget: string | null;
+  levenshteinDistance: number | null;
+}
+
+export interface SupplyChainManifestRejection {
+  packageName: string;
+  reason: string;
+}
+
+/** The `--json` document: no ids, no timestamps, no durations, so offline runs are identical. */
+export interface SupplyChainScanReport {
+  schemaVersion: "1.0.0";
+  command: "check" | "audit";
+  offline: boolean;
+  results: SupplyChainReportEntry[];
+  rejected: SupplyChainManifestRejection[];
+  summary: {
+    total: number;
+    scanned: number;
+    rejected: number;
+    blocked: number;
+    highestScore: number;
+  };
+  exitCode: number;
+}
+
 export interface SecretFinding {
   ruleId: `SG-SEC-0${number}`;
   ruleName: string;
@@ -592,6 +696,18 @@ export interface SecretScanRecord {
   blockedFiles: string[];
   findings: SecretFinding[];
   blocked: boolean;
+}
+
+/** The `scan-staged --json` document: no id, no timestamp, so output is stable. */
+export interface SecretScanReport {
+  schemaVersion: "1.0.0";
+  command: "scan-staged";
+  stagedFileCount: number;
+  blockedFiles: string[];
+  findings: SecretFinding[];
+  summary: { findings: number; blockedFiles: number; truncatedLines: number };
+  blocked: boolean;
+  exitCode: number;
 }
 
 export interface BenchmarkFixtureResult {
@@ -648,35 +764,126 @@ Both handlers are local-only: they serve loopback traffic from `slopguard ui`, v
 origin, and never accept a filesystem path from the client. No authentication layer ships, because the
 dashboard binds to `127.0.0.1` and reads a local file only.
 
+**Implementation (Pass 4) — `src/components/dashboard/`:**
+
+| Component | API |
+| --- | --- |
+| `data-table.tsx` | `DataTable.Root/.Head/.Body/.Row/.Cell` — real `<table>` markup with `scope="col"` headers and an `aria-label` |
+| `badge.tsx` | `Badge`, `.Severity`, `.Verdict`, `.Blocked` — tone fixed by `SEVERITY_TONE` / `VERDICT_TONE` |
+| `metrics.tsx` | `Metrics` grid with `Metrics.Item` tiles |
+| `signal-drawer.tsx` | native `<details>` signal breakdown, keyboard operable, no client JavaScript |
+| `benchmark-runner.tsx` | `"use client"` trigger for `POST /api/benchmark/run`, local result state, `router.refresh()` |
+| `views.tsx` | `PostureDashboard`, `SupplyChainInspector`, `SecretGatekeeperLog`, `BenchmarkDashboard` |
+
+Colour contract: `tokens.ts` maps every tone to a `THEME_TOKENS` entry (`STATUS_PASS`, `STATUS_WARN`,
+`STATUS_BLOCK`, `STATUS_INFO`, `TEXT_SECONDARY`) and components apply them through inline `style`, so no
+`.tsx` file contains a hex literal. Severity and verdict colours are not caller-controlled.
+
+Loopback guard (`src/lib/api/loopback.ts`): `GET /api/audit` and `POST /api/benchmark/run` accept a
+request only when the URL host resolves to `127.0.0.1`, `localhost` or `::1`, and — when a browser sends
+one — the `Origin` host agrees. `POST` additionally refuses any body containing a path-like key
+(`manifest`, `path`, `repoRoot`, `fixturePath`, …) at any depth, because the runner reads a fixed corpus.
+
+`slopguard ui [--port <n>]` (`src/lib/ui/ui-server.ts`): host is fixed at `127.0.0.1`, only the port is
+configurable (default `3004`, `1..65535`, integer only), and an invalid port exits `2` before any process
+is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>` and `shell: false`.
+
 ---
 
 ## Section E — Live Pass Checkpoint Snapshot
 
 | Field | Value |
 | --- | --- |
-| Pass | 0 — Documentation and Environment Foundation |
+| Pass | 4 — Local Audit and Red-Team Benchmark Dashboard |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-11-29T14:45:58Z` (local `2026-11-29 22:45:58 MPST`) |
+| Completion timestamp | `2026-11-30T22:20:00Z` (local `2026-11-30 14:20:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
-| Git initialization | Complete. `git init -b main` succeeded; `.git` created at `C:/Projects/slopguard/.git/`. Zero commits at snapshot time. |
+| Git state | Pass 0 committed as `7ab2100`; Passes 1–4 sources remain staged for a future commit |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
-| Node.js | `v24.22.0` |
-| npm | `11.19.1` |
-| Git | `2.56.0.windows.2` |
-| PowerShell | `5.1.26100.9818` |
-| Telemetry | `$env:DISABLE_TELEMETRY = "1"` for every skills invocation |
-| Installed skills | `76` folders in `.agents/skills/`, mirrored in `.claude/skills/` |
-| Skill self-audit | Clean. 17 script files and 76 `SKILL.md` files scanned; no credential exfiltration and no base64-exec. The single pipe-to-shell match is an illustrative malicious `preinstall` snippet inside `security-review/references/supply-chain.md`, not executable code. |
-| Application scaffold | Intentionally absent: no `package.json`, no `src/`, no Next.js app. |
-| Pass 1 port | `127.0.0.1:3001`, currently closed (`http=000` expected) |
+| Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
+| Installed skills | `76` folders in `.agents/skills/`, mirrored in `.claude/skills/`, unchanged |
+| Dashboard components | `src/components/dashboard/` — `data-table.tsx`, `badge.tsx`, `metrics.tsx`, `signal-drawer.tsx`, `benchmark-runner.tsx`, `views.tsx`, `tokens.ts` |
+| View models | `src/lib/dashboard/audit-view.ts` — `loadAuditStore`, `buildPostureView`, `buildSupplyChainRows`, `buildSecretFindingRows`, `buildBenchmarkView`, `formatPercent` |
+| Benchmark | `src/lib/benchmark/runner.ts` — 20 deterministic fixtures across six categories, each calling the real detector; `POST /api/benchmark/run` persists via `appendBenchmarkRun` |
+| API hardening | `src/lib/api/loopback.ts` + `benchmark-handler.ts` — loopback host/origin check, path-key refusal at any depth, 403/400/405/500 decision table |
+| UI launcher | `src/lib/ui/ui-server.ts` — `127.0.0.1` fixed, `--port` validated `1..65535`, default `3004`, `shell: false` |
+| Unit tests | 143 passing in 10 files — 108 carried from Passes 1–3 plus `dashboard-view.test.ts` (12), `benchmark-api.test.ts` (14) and `ui-cli.test.ts` (9) |
+| E2E tests | 26 passing across `1440x900` and `375x812` — 14 dashboard cases plus the 12 shell cases |
+| Pass 4 port | `127.0.0.1:3004`, served by Playwright's managed webServer, then torn down (`http=000`) |
 
-**Pass 1 entry conditions (all must hold before scaffolding):**
+**Pass 4 gate evidence:**
+
+```
+npm test                            → 143 passed (10 files)
+npx tsc --noEmit                    → exit 0
+npm run lint                        → exit 0, zero warnings
+npm run build                       → exit 0, six routes including /api/benchmark/run
+npx playwright test                  → 26 passed in 12.5s, both viewports, managed server self-shutdown
+check react --offline --json        → EXIT=0
+check react-dom-router-pro-x ...    → score 95, exitCode 1
+ZERO_INLINE_HEX_CONFIRMED / PUBLIC_LOWERCASE_CONFIRMED / ZERO_PLACEHOLDERS_CONFIRMED
+find . -maxdepth 3 -name ".tmp-*"   → no paths
+3001=000  3002=000  3003=000  3004=000
+```
+
+Dashboard behaviour proven by the E2E suite:
+
+| Case | Observed |
+| --- | --- |
+| All four routes at `1440x900` and `375x812` | render, one `<h1>` each, zero console errors, zero page errors, `scrollWidth <= innerWidth` |
+| `/supply-chain` with a seeded `recat` record | package, version, score, `CRITICAL` badge, `react (±2)` typosquat cell, and a `<details>` signal drawer that opens to `TYPOSQUAT_PROXIMITY` |
+| `/secrets` with a seeded `SG-SEC-003` finding | shows `ghp_...7654` only; the raw GitHub token appears nowhere in the page text |
+| `<img src=x onerror=alert(1)>` + `<script>alert(1)</script>` seeded as a package name and signal detail | rendered as text; no `img[onerror]` node, no unescaped tag in `innerHTML`, no script outside Next's flight payload, zero dialogs |
+| `POST /api/benchmark/run` | `200`, `summary.passed === summary.totalFixtures`, `falseNegatives 0`, persisted as exactly one `benchmarkRuns` record with `passRatePct 100` |
+| `POST` with `{ "manifest": "../../etc/passwd" }` | `400`, message names the filesystem-path refusal |
+| `POST` with `Origin: https://evil.example` | `403` |
+| `GET /api/audit` | `200`, `Cache-Control: no-store`, seeded store, no raw token |
+
+**Pass 5 entry conditions (all must hold before building the 60-fixture suite and report):**
 1. `.agents/skills/` still lists exactly the 76 folders in A.3.
-2. `.gitattributes` present and `git check-attr text eol -- src/app/page.tsx` reports `text: auto`/`eol: lf`
-   once the first source file exists.
-3. This document, `PRD.md`, `STATUS.md` and `HANDOFF.md` are committed at repo root with zero
-   unfinished markers.
-4. `npm` confirmed as the only package manager; Node 24.x satisfies Next.js 16.
-5. No dev server is running on `3001`; teardown verification reported `http=000`.
-6. Xavi has issued the Pass 1 four-section specification.
+2. `npm test` (143), `npx tsc --noEmit`, `npm run lint`, `npm run build` and `npx playwright test` (26) all
+   pass.
+3. Both Pass 2 regression gates still hold: `check react --offline --json` exits 0 and a non-existent
+   name exits 1 with score 95.
+4. `/secrets` still shows redacted previews only, and the XSS payload is still inert.
+5. No dev server is running on `3001`–`3004`; teardown verification reports `http=000` on all four.
+6. Xavi has issued the Pass 5 four-section specification covering the 60 fixtures, the reproducible
+   report and the portfolio README.
+
+**Known advisory (accepted, not a gate failure):** the Next.js build still reports that
+`path.resolve(repoRoot)` in `audit-store.ts` makes the server bundle trace the project root. The
+`POST /api/benchmark/run` handler now imports the same store, so the advisory lists two extra import
+traces. This is intentional — the store must resolve the caller's repository at runtime, and the
+dashboard is a local single-repo appliance. The build exits 0 and the route table is correct.
+
+---
+
+## Section F — Dashboard Component and View Model Contract
+
+Added in Pass 4; the Pass 5 report page reuses it.
+
+```ts
+// src/lib/dashboard/audit-view.ts
+export function loadAuditStore(repoRoot?: string): AuditStore;   // never throws
+export function buildPostureView(store: AuditStore): PostureView;
+export function buildSupplyChainRows(store: AuditStore): SupplyChainRow[];
+export function buildSecretFindingRows(store: AuditStore): SecretFindingRow[];
+export function buildBenchmarkView(store: AuditStore): BenchmarkView;
+export function formatPercent(value: number): string;            // one decimal, always
+```
+
+Rules the view models keep:
+
+1. Untrusted registry strings pass through **verbatim**. Escaping is React's job at render time, so a
+   package name containing `<script>` or an event handler is inert text and never a DOM node.
+2. `preview` is read, never recomputed — the dashboard cannot widen a redaction the scanner produced.
+3. `loadAuditStore` falls back to an empty store on a missing or corrupt file, so a clean install is an
+   honest empty state rather than an error page.
+4. Pages are `dynamic = "force-dynamic"` and read the audit file per request, so a CLI scan appears on
+   refresh with no rebuild.
+
+Benchmark corpus (`src/lib/benchmark/runner.ts`): 20 deterministic fixtures across `supply-chain`,
+`typosquat`, `lifecycle`, `secrets`, `path` and `entropy`. Each fixture calls the real Pass 2 / Pass 3
+engine, so a detector regression fails the benchmark instead of being masked. Pass 5 expands the corpus
+to the locked 60 and adds the reproducibility report.
