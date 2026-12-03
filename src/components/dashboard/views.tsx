@@ -4,6 +4,7 @@ import { Badge } from "@/components/dashboard/badge";
 import { BenchmarkRunner } from "@/components/dashboard/benchmark-runner";
 import { DataTable } from "@/components/dashboard/data-table";
 import { Metrics } from "@/components/dashboard/metrics";
+import { ProjectLauncher } from "@/components/dashboard/project-launcher";
 import { SignalDrawer } from "@/components/dashboard/signal-drawer";
 import {
   buildBenchmarkView,
@@ -65,6 +66,13 @@ export function PostureDashboard({ store }: { store: AuditStore }) {
         title="Posture Overview"
         description="Everything on this page comes from the local audit file. Nothing is uploaded, and no scan ever leaves this machine."
       />
+
+      <Section
+        title="Protect a Project (1-Click Setup)"
+        description="Pick a local project, then audit its dependencies, scan its staged secrets and install its pre-commit hook in one click. Everything runs offline unless the live npm registry is enabled."
+      >
+        <ProjectLauncher />
+      </Section>
 
       <Metrics>
         <Metrics.Item

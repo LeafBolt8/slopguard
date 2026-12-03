@@ -14,7 +14,14 @@ import { parseArgs } from "node:util";
 import { AUDIT_SCHEMA_VERSION, EXIT_CODES, MOCK_REGISTRY_REFERENCE_DATE } from "@/lib/constants/security";
 import { runStagedSecretScan } from "@/lib/secrets/git-gatekeeper";
 import { installPreCommitHook } from "@/lib/secrets/hook-installer";
-import { resolveUiPort, startUiServer, waitForUiServer } from "@/lib/ui/ui-server";
+import {
+  openLoopbackBrowser,
+  resolveOpenBrowser,
+  resolveUiPort,
+  startUiServer,
+  waitForUiServer,
+  waitForUiReady,
+} from "@/lib/ui/ui-server";
 import {
   createLiveRegistryClient,
   createMockRegistryClient,
@@ -53,7 +60,8 @@ const HELP_TEXT = [
   "  --json              Emit a single JSON document on stdout",
   "  --manifest <path>   Manifest to audit (default: package.json)",
   "  --force             Replace an unrelated pre-commit hook",
-  "  --port <number>     Dashboard port (default: 3005)",
+  "  --port <number>     Dashboard port (default: 3006)",
+  "  --no-open            Do not open the dashboard in the default browser",
   "  -h, --help          Show this help",
 ].join("\n");
 
@@ -254,7 +262,11 @@ function runInstallHook(force: boolean, hasExtraPositional: boolean): number {
  * Serve the dashboard on loopback. The host is fixed, only the port is
  * configurable, and an invalid port fails before any process is spawned.
  */
-async function runUi(rawPort: string | undefined, hasExtraPositional: boolean): Promise<number> {
+async function runUi(
+  rawPort: string | undefined,
+  hasExtraPositional: boolean,
+  open: boolean | undefined,
+): Promise<number> {
   if (hasExtraPositional) {
     writeError("ui takes no positional arguments; use --port");
     return EXIT_CODES.RUNTIME_ERROR;
@@ -271,6 +283,18 @@ async function runUi(rawPort: string | undefined, hasExtraPositional: boolean): 
 
   process.stdout.write(`SlopGuard UI on ${handle.url}\n`);
 
+  // Wait for the dashboard to answer before opening a browser on it, so the user
+  // never sees a connection-refused flash on a cold start.
+  const ready = await waitForUiReady(handle.url);
+
+  if (!ready) {
+    writeError("the dashboard has not answered yet; refresh the browser once it is up");
+  }
+
+  if (resolveOpenBrowser(open) && !openLoopbackBrowser(handle.url)) {
+    writeError("the dashboard URL was not a loopback URL; no browser was opened");
+  }
+
   return waitForUiServer(handle.child);
 }
 
@@ -284,6 +308,7 @@ async function main(argv: readonly string[]): Promise<number> {
       json: { type: "boolean" },
       manifest: { type: "string" },
       force: { type: "boolean" },
+      open: { type: "boolean" },
       port: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -320,7 +345,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "install-hook":
       return runInstallHook(values.force === true, extra);
     case "ui":
-      return runUi(values.port, extra);
+      return runUi(values.port, extra, values.open);
     default:
       writeError(`unknown command "${command}"; run "slopguard --help"`);
       return EXIT_CODES.RUNTIME_ERROR;

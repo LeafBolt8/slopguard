@@ -514,3 +514,48 @@ Observations worth carrying into any future pass:
 
 Final Git state: Pass 5 committed, after Pass 0 `7ab2100` and Passes 1–4 `b1de176`; `git status --short`
 is empty. (The Pass 5 SHA is read from `git log`, not stored in this file: an amend rewrites its own hash.)
+
+## 12. Pass 6 Execution Log — 1-Click Launch & Project Onboarding
+
+Objective: make the dashboard double-clickable and let one button protect a local project, with no
+security invariant weakened.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3005` all `http=000`; Passes 0–5
+committed before the first Pass 6 edit.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Tests | `npm test` | 180/180 in 12 files |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0, `ƒ Proxy (Middleware)` plus `ƒ /api/project/{action,browse,discover}` |
+| E2E | `npx playwright test` | 34/34 in 15.2 s on `127.0.0.1:3006` |
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Launch | `ui --open` / `--no-open`; `openLoopbackBrowser` refuses anything but `http://127.0.0.1:<port>` and uses `cmd.exe /c start` with `shell: false` |
+| Readiness | the launcher polls `/api/audit` (30 s budget, 250 ms interval) before it opens the browser |
+| Port | `DEFAULT_UI_PORT` `3006`; Playwright, E2E origins and CLI help follow; `3001`–`3005` stay retired |
+| Batch | `start-slopguard.bat` at the repo root; `*.bat` pinned to LF in `.gitattributes` |
+| Discovery | `discoverLocalProjects` (alphabetical, capped at 25) with package.json / Git / hook-status facts |
+| Picker | `openNativeFolderDialog` via `powershell.exe … FolderBrowserDialog`, `shell: false`, 60 s timeout, initial folder as `$args[0]` |
+| Actions | `audit`, `scan-staged`, `install-hook`, and `protect` as their one-click sequence |
+| API | loopback-only `/api/project/discover|browse|action`, `403` foreign origin, `415` non-JSON, `400` bad payload or path, `Cache-Control: no-store` |
+| UI | `ProjectLauncher` in the “Protect a Project (1-Click Setup)” panel above the posture metrics |
+
+Observations worth carrying into any future pass:
+
+1. `3006` is now the dashboard port; the next pass uses `3007`, and `3001`–`3006` are retired.
+2. `node:util` `parseArgs` needs `allowNegative: true` for `--no-open` to resolve as `false`; without
+   it the flag is silently ignored and the browser opens anyway.
+3. An injected browser opener is the only safe way to unit-test `--open`: the default opener launches
+   `cmd.exe`, and a unit test must never pop a real window.
+4. A discovered-project fixture must be a real directory for `git init`; a missing `cwd` surfaces as
+   `spawnSync git ENOENT`, not an honest validation error.
+5. The project API persists into the **target project's** `.slopguard/audit.json` (`repoRoot: projectDir`),
+   so protecting a sibling never writes scans into SlopGuard's own audit file.
+
+Final Git state after Pass 6: Passes 0–5 committed before it, Pass 6 committed last, `git status --short`
+empty. (The Pass 6 SHA is read from `git log`, not stored in this file: an amend rewrites its own hash.)

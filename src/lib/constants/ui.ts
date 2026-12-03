@@ -8,7 +8,18 @@
 
 export const UI_HOST = "127.0.0.1";
 
-export const DEFAULT_UI_PORT = 3005;
+export const DEFAULT_UI_PORT = 3006;
+
+/** The launcher opens the dashboard in the default browser unless `--no-open`. */
+export const DEFAULT_OPEN_BROWSER = true;
+
+/** Loopback probe used before the browser opens, and its bounded schedule. */
+export const UI_READY_PROBE_PATH = "/api/audit";
+export const UI_READY_TIMEOUT_MS = 30_000;
+export const UI_READY_POLL_INTERVAL_MS = 250;
+
+/** `cmd.exe /c start` must not hang a CLI that is already serving. */
+export const BROWSER_OPEN_TIMEOUT_MS = 5_000;
 
 export const MIN_TCP_PORT = 1;
 

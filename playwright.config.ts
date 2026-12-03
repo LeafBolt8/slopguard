@@ -1,9 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = "http://127.0.0.1:3005";
+const BASE_URL = "http://127.0.0.1:3006";
 
 const SERVER_COMMAND =
-  "npm run build && node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3005";
+  "npm run build && node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3006";
 
 export default defineConfig({
   testDir: "./tests/e2e",

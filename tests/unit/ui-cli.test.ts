@@ -1,5 +1,7 @@
 import type { ChildProcess, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
+import { existsSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -7,22 +9,51 @@ import { DEFAULT_UI_PORT, MAX_TCP_PORT, UI_HOST } from "@/lib/constants/ui";
 import {
   buildNextStartArgs,
   buildUiUrl,
+  findPackageRoot,
+  NEXT_BIN_PATH,
+  PACKAGE_ROOT,
   resolveUiPort,
   startUiServer,
   waitForUiServer,
 } from "@/lib/ui/ui-server";
 
+describe("next binary resolution", () => {
+  it("resolves the repository root, not the src directory", () => {
+    expect(existsSync(join(PACKAGE_ROOT, "package.json"))).toBe(true);
+    expect(existsSync(join(PACKAGE_ROOT, "src"))).toBe(true);
+    expect(existsSync(join(PACKAGE_ROOT, "src", "package.json"))).toBe(false);
+  });
+
+  it("points at <repoRoot>/node_modules/next/dist/bin/next", () => {
+    expect(PACKAGE_ROOT).not.toMatch(new RegExp(`${sep}src$`));
+    expect(NEXT_BIN_PATH).toBe(join(PACKAGE_ROOT, "node_modules", "next", "dist", "bin", "next"));
+    expect(relative(PACKAGE_ROOT, NEXT_BIN_PATH).split(sep).join("/")).toBe(
+      "node_modules/next/dist/bin/next",
+    );
+    expect(existsSync(NEXT_BIN_PATH)).toBe(true);
+  });
+
+  it("never assumes node_modules lives inside src", () => {
+    expect(NEXT_BIN_PATH).not.toBe(join(PACKAGE_ROOT, "src", "node_modules", "next", "dist", "bin", "next"));
+    expect(NEXT_BIN_PATH).not.toContain(`${sep}src${sep}node_modules${sep}`);
+  });
+
+  it("walks up from a nested module directory", () => {
+    expect(findPackageRoot(join(PACKAGE_ROOT, "src", "lib", "ui"))).toBe(PACKAGE_ROOT);
+  });
+});
+
 describe("resolveUiPort", () => {
-  it("defaults to 3005 when no port is given", () => {
+  it("defaults to 3006 when no port is given", () => {
     expect(resolveUiPort(undefined)).toEqual({ ok: true, port: DEFAULT_UI_PORT });
-    expect(DEFAULT_UI_PORT).toBe(3005);
+    expect(DEFAULT_UI_PORT).toBe(3006);
   });
 
   it("accepts the valid TCP range", () => {
-    expect(resolveUiPort("3005")).toEqual({ ok: true, port: 3005 });
+    expect(resolveUiPort("3006")).toEqual({ ok: true, port: 3006 });
     expect(resolveUiPort("1")).toEqual({ ok: true, port: 1 });
     expect(resolveUiPort(String(MAX_TCP_PORT))).toEqual({ ok: true, port: MAX_TCP_PORT });
-    expect(resolveUiPort(" 3005 ")).toEqual({ ok: true, port: 3005 });
+    expect(resolveUiPort(" 3006 ")).toEqual({ ok: true, port: 3006 });
   });
 
   it("rejects zero, negatives, overflow, fractions and non-numeric input", () => {
@@ -41,16 +72,16 @@ describe("resolveUiPort", () => {
 
 describe("buildNextStartArgs", () => {
   it("binds the loopback host on the requested port", () => {
-    const args = buildNextStartArgs(3005);
+    const args = buildNextStartArgs(3006);
 
     expect(args).toContain("start");
     expect(args[args.indexOf("-H") + 1]).toBe(UI_HOST);
-    expect(args[args.indexOf("-p") + 1]).toBe("3005");
+    expect(args[args.indexOf("-p") + 1]).toBe("3006");
     expect(args.join(" ")).not.toContain("0.0.0.0");
   });
 
   it("never emits a wildcard bind for any port", () => {
-    for (const port of [1, 3005, MAX_TCP_PORT]) {
+    for (const port of [1, 3006, MAX_TCP_PORT]) {
       const joined = buildNextStartArgs(port).join(" ");
 
       expect(joined).not.toContain("0.0.0.0");
@@ -60,8 +91,8 @@ describe("buildNextStartArgs", () => {
   });
 
   it("builds the URL the CLI prints", () => {
-    expect(buildUiUrl(3005)).toBe("http://127.0.0.1:3005");
-    expect(buildUiUrl(3005)).toBe(`http://${UI_HOST}:3005`);
+    expect(buildUiUrl(3006)).toBe("http://127.0.0.1:3006");
+    expect(buildUiUrl(3006)).toBe(`http://${UI_HOST}:3006`);
   });
 });
 
@@ -78,17 +109,18 @@ describe("startUiServer", () => {
       return new EventEmitter() as unknown as ChildProcess;
     }) as unknown as typeof spawn;
 
-    const handle = startUiServer({ port: 3005, cwd: process.cwd(), spawnImpl: fakeSpawn });
+    const handle = startUiServer({ port: 3006, cwd: process.cwd(), spawnImpl: fakeSpawn });
 
-    expect(handle.url).toBe("http://127.0.0.1:3005");
+    expect(handle.url).toBe("http://127.0.0.1:3006");
     expect(calls).toHaveLength(1);
 
     const [call] = calls;
 
     expect(call?.options.shell).toBe(false);
+    expect(call?.args[0]).toBe(NEXT_BIN_PATH);
     expect(call?.args).toContain("start");
     expect(call?.args[call.args.indexOf("-H") + 1]).toBe(UI_HOST);
-    expect(call?.args[call.args.indexOf("-p") + 1]).toBe("3005");
+    expect(call?.args[call.args.indexOf("-p") + 1]).toBe("3006");
     expect(call?.args.join(" ")).not.toContain("0.0.0.0");
   });
 });

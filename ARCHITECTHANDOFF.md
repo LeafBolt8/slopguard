@@ -3,7 +3,8 @@
 Repository: `C:\Projects\slopguard`
 Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
-Document status: Pass 5 complete — final delivery. Authoritative for the whole roadmap and for handover.
+Document status: Pass 6 complete — 1-click launch and project onboarding. Authoritative for the whole
+roadmap and for handover.
 
 ---
 
@@ -806,11 +807,11 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 5 — Adversarial Benchmark, Hardening Refinement & Portfolio Delivery |
+| Pass | 6 — 1-Click Dashboard Launch, 1-Click Project Onboarding & Automated Local Actions |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-11-30T23:10:00Z` (local `2026-11-30 15:10:00 MPST`) |
+| Completion timestamp | `2026-12-03T23:30:00Z` (local `2026-12-03 15:30:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
-| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176` and Pass 5 committed; working tree clean |
+| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f` and Pass 6 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
 | Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
@@ -822,7 +823,7 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
 | Unit + security tests | 153 passing in 11 files |
 | E2E tests | 26 passing across `1440x900` and `375x812` on `127.0.0.1:3005` |
-| Port | `127.0.0.1:3005`, managed by Playwright, then torn down (`http=000`) |
+| Port | `127.0.0.1:3006`, managed by Playwright, then torn down (`http=000`) |
 
 **Pass 5 gate evidence:**
 
@@ -925,3 +926,37 @@ Rules the contracts keep:
    `tests/security/adversarial-benchmark.test.ts` fails if it does.
 7. A fixture's `expectedRuleIds` is an exact set, not a subset: a detector that starts producing an extra
    rule id fails the suite, which is how the corpus caught SG-SEC-010 also firing on key-shaped fixtures.
+
+---
+
+## Section F — Pass 6: 1-Click Launch and Project Onboarding
+
+The dashboard is a single-machine appliance, so launch and onboarding are local primitives, not a cloud
+service. Every new boundary keeps the Pass 0–5 invariants: `shell: false`, loopback-only APIs, token-only
+colours, and redacted secret previews.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/ui/ui-server.ts` | `openLoopbackBrowser` (strict `http://127.0.0.1:<port>`, `cmd.exe /c start`, 5 s timeout), `waitForUiReady` (bounded `/api/audit` probe), `resolveOpenBrowser` / `parseUiOpenFlag` |
+| `src/lib/project/project-actions.ts` | `resolveProjectDirectory` (UNC and reserved-device refusal), `discoverLocalProjects`, `openNativeFolderDialog`, `executeProjectAction` |
+| `src/lib/api/project-handler.ts` | loopback decision table: `403` foreign origin, `415` non-JSON body, `400` bad payload/path, `200` success |
+| `src/app/api/project/{discover,browse,action}/route.ts` | thin `NextResponse` wrappers with `Cache-Control: no-store` |
+| `src/components/dashboard/project-launcher.tsx` | the “Protect a Project (1-Click Setup)” client panel |
+| `start-slopguard.bat` | double-click launcher for `ui --port 3006` |
+
+Contracts worth preserving:
+
+1. `openLoopbackBrowser` validates the URL **before** any process is started; a non-loopback URL opens
+   nothing and returns `false`. Tests inject the opener, so Vitest never launches a browser.
+2. `ui --open` is the default and `--no-open` disables it. `node:util` `parseArgs` needs
+   `allowNegative: true`; without it `--no-open` is ignored and the browser opens anyway.
+3. The browser opens only after `/api/audit` answers, bounded by a 30 s deadline, so a cold Next start
+   does not flash a connection error.
+4. The native folder picker passes its initial directory as `$args[0]` to a PowerShell script; it is never
+   interpolated into PowerShell source, and it runs with `shell: false` and a 60 s timeout.
+5. `protect` = `audit` (if `package.json`) + `scan-staged` (if `.git`) + `install-hook` (`force: true`), and
+   every skipped action is an explicit `skipped` step, never a silent pass.
+6. The project API writes scans into the **target** project's `.slopguard/audit.json`
+   (`repoRoot: projectDir`), so protecting a sibling never pollutes SlopGuard's own audit file.
+7. `POST /api/project/action` and `/browse` are loopback-only and JSON-only; a foreign `Origin`, an opaque
+   `null`, a wrong content type, or a non-directory path is refused before any scan runs.

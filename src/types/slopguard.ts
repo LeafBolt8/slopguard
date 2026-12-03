@@ -191,6 +191,37 @@ export interface BenchmarkSummary {
   results: BenchmarkFixtureResult[];
 }
 
+/** 1-click project onboarding: one folder, four actions. */
+export type ProjectActionName = "protect" | "audit" | "scan-staged" | "install-hook";
+
+export type ProjectActionStepStatus = "completed" | "skipped" | "blocked";
+
+export interface ProjectActionStep {
+  action: ProjectActionName;
+  status: ProjectActionStepStatus;
+  detail: string;
+}
+
+export interface ProjectActionResult {
+  projectName: string;
+  projectDir: string;
+  steps: ProjectActionStep[];
+  overallBlocked: boolean;
+}
+
+export interface DiscoveredProject {
+  name: string;
+  path: string;
+  hasPackageJson: boolean;
+  hasGitRepo: boolean;
+  hookInstalled: boolean;
+}
+
+export interface FolderDialogResult {
+  selectedPath: string | null;
+  cancelled: boolean;
+}
+
 export interface AuditStore {
   schemaVersion: "1.0.0";
   createdAt: string;

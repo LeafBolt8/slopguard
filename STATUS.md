@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 5 — COMPLETE (final delivery)**.
-Last completed pass: **Pass 5 — COMPLETE**.
+Current pass: **Pass 6 — COMPLETE (1-click launch and onboarding)**.
+Last completed pass: **Pass 6 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -16,6 +16,7 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 | 3 | `127.0.0.1:3003` | Staged secret gatekeeper | `slopguard scan-staged`, `slopguard install-hook`, `execFileSync` git calls, `SG-SEC-001`..`SG-SEC-010`, entropy detection, `4...4` redaction, POSIX pre-commit hook | Hook blocks a real commit, redaction asserted in serialized output, 200 KB line bounded, no raw secret anywhere |
 | 4 | `127.0.0.1:3004` | Local dashboard | `slopguard ui` on loopback only, React 19 compound components, four routes wired to `audit.json`, escaped npm metadata, token-only colors | Bound to 127.0.0.1 only, `/secrets` shows redacted previews only, XSS payload renders inert, zero inline hex in `.tsx` |
 | 5 | `127.0.0.1:3005` | Adversarial benchmark and delivery | 60 fixtures in `tests/security/`, reproducible `.slopguard/benchmark-report.json`, portfolio `README.md` | Two identical runs, per-fixture verdicts reported, p95 offline latency `< 150 ms`, README metrics match report |
+| 6 | `127.0.0.1:3006` | 1-click launch and project onboarding | `start-slopguard.bat`, `ui --open`/`--no-open`, `openLoopbackBrowser`, `discoverLocalProjects`, native folder picker, `protect` orchestrator, `/api/project/*`, `ProjectLauncher` panel on `/` | Panel renders at both viewports, `protect` audits + scans + installs the hook in one click, foreign origin `403`, `npm` only, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -518,4 +519,48 @@ so `crossenv` is a separator-confusion hit.
 All five passes are committed: Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 last. `git status
 --short` is empty. The Pass 5 commit SHA is reported in the pass log rather than written here: an amend
 rewrites its own hash, so a document inside that commit cannot name it.
+
+---
+
+## 10. Pass 6 Verification Evidence — 1-Click Launch & Project Onboarding
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3005` all `http=000`; Passes 0–5
+committed before the first Pass 6 edit.
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Port | `DEFAULT_UI_PORT` moved `3005` → `3006`; `playwright.config.ts`, E2E origins and CLI help follow |
+| Launch | `openLoopbackBrowser(url, opener?)` accepts only `http://127.0.0.1:<1..65535>` and opens `cmd.exe /c start` with `shell: false` and a 5 s timeout |
+| Readiness | `waitForUiReady` polls `/api/audit` for at most 30 s before the browser opens |
+| Flag | `ui --open` / `--no-open`; `parseUiOpenFlag` uses `allowNegative`, so `--no-open` sets `open: false` |
+| Batch | `start-slopguard.bat` (`@echo off`, `cd /d "%~dp0"`, `ui --port 3006`), LF via `*.bat text eol=lf` |
+| Discovery | `discoverLocalProjects` lists alphabetical siblings of the repo root, skipping `node_modules`/`.git`, capped at 25, with `package.json` / Git / hook facts |
+| Picker | `openNativeFolderDialog` runs `powershell.exe -NoProfile -NonInteractive -STA -Command` with `shell: false`, a 60 s timeout, and the initial folder passed as `$args[0]` |
+| Actions | `project`, `audit`, `scan-staged`, `install-hook` (`protect` = audit + staged scan + forced hook install), rejecting UNC paths, reserved device names and non-directories |
+| API | `GET /api/project/discover`, `POST /api/project/browse`, `POST /api/project/action`; loopback-only `403`, `415` for a non-JSON body, `400` for a bad payload or path, `Cache-Control: no-store` |
+| UI | `ProjectLauncher` renders as the “Protect a Project (1-Click Setup)” panel above the posture metrics and calls `router.refresh()` after an action |
+
+Gates, verbatim:
+
+```
+npm test            → Test Files 12 passed (12)   Tests 180 passed (180)
+npx tsc --noEmit    → TSC_EXIT=0
+npm run lint        → LINT_EXIT=0
+npm run build       → BUILD_EXIT=0 (ƒ /api/project/{action,browse,discover} in the route table)
+npx playwright test → 34 passed (15.2s) on http://127.0.0.1:3006
+hex sweep           → ZERO_INLINE_HEX_CONFIRMED
+public case         → PUBLIC_LOWERCASE_CONFIRMED
+rm -rf .slopguard  → RUNTIME_REMOVED=yes
+3001–3005            → http=000
+3006                 → http=000 after teardown
+```
+
+Two behaviours were corrected during the pass because the assertion was wrong, not the product: the
+new fake project must be created before `git init` (a missing `cwd` reports `spawnSync git ENOENT`), and the
+discovery fixture must not create a *directory* named `package.json`.
+
+The Pass 6 commit is reported in the pass log rather than written here: an amend rewrites its own hash,
+so a document inside that commit cannot name it.
 

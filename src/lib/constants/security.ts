@@ -129,6 +129,18 @@ export const WINDOWS_RESERVED_DEVICE_NAMES = [
   "LPT9",
 ] as const;
 
+/**
+ * 1-click project onboarding. `protect` expands to the other three actions
+ * in this order, so the one-click button runs audit, staged scan and hook.
+ */
+export const PROJECT_ACTIONS = ["protect", "audit", "scan-staged", "install-hook"] as const;
+
+/** The native folder picker blocks on a human; never wait forever. */
+export const FOLDER_DIALOG_TIMEOUT_MS = 60_000;
+
+/** Discovered sibling projects a single dashboard view will list. */
+export const MAX_DISCOVERED_PROJECTS = 25;
+
 export const MAX_AUDIT_RECORDS = 500;
 export const MAX_BENCHMARK_RUNS = 20;
 

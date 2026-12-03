@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
@@ -7,6 +8,7 @@ import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguar
 
 const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
 
+const LOCAL_ORIGIN = "http://127.0.0.1:3006";
 const XSS_IMAGE = '<img src=x onerror=alert(1)>';
 const XSS_SCRIPT = '"><script>alert(1)</script>';
 const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";
@@ -191,7 +193,7 @@ test("GET /api/audit returns the seeded store with no-store", async ({ request }
 
 test("POST /api/benchmark/run runs the corpus and persists the summary", async ({ request }) => {
   const response = await request.post("/api/benchmark/run", {
-    headers: { origin: "http://127.0.0.1:3005" },
+    headers: { origin: LOCAL_ORIGIN },
     data: {},
   });
 
@@ -215,7 +217,7 @@ test("POST /api/benchmark/run runs the corpus and persists the summary", async (
 
 test("POST /api/benchmark/run refuses a client-supplied filesystem path", async ({ request }) => {
   const response = await request.post("/api/benchmark/run", {
-    headers: { origin: "http://127.0.0.1:3005" },
+    headers: { origin: LOCAL_ORIGIN },
     data: { manifest: "../../etc/passwd" },
   });
 
@@ -230,6 +232,129 @@ test("POST /api/benchmark/run refuses a foreign origin", async ({ request }) => 
   const response = await request.post("/api/benchmark/run", {
     headers: { origin: "https://evil.example" },
     data: {},
+  });
+
+  expect(response.status()).toBe(403);
+});
+
+function temporaryProject(): string {
+  const projectDirectory = mkdtempSync(join(tmpdir(), "slopguard-e2e-project-"));
+
+  writeFileSync(
+    join(projectDirectory, "package.json"),
+    JSON.stringify({ dependencies: { react: "19.3.1" } }),
+    "utf8",
+  );
+
+  return projectDirectory;
+}
+
+function discardProject(projectDirectory: string): void {
+  rmSync(projectDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+}
+
+test("the Protect a Project panel renders with no console errors or overflow", async ({ page }) => {
+  const consoleErrors: string[] = [];
+
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => {
+    consoleErrors.push(error.message);
+  });
+
+  const response = await page.goto("/", { waitUntil: "load" });
+
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Posture Overview");
+  await expect(page.getByText("Protect a Project (1-Click Setup)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose Folder…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use for This Project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Audit Dependencies" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan Staged Secrets" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Install Git Hook" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+
+  expect(overflow).toBe(false);
+  expect(consoleErrors).toEqual([]);
+});
+
+test("POST /api/project/action protects a local project", async ({ request }) => {
+  const projectDirectory = temporaryProject();
+
+  try {
+    const response = await request.post("/api/project/action", {
+      headers: { origin: LOCAL_ORIGIN },
+      data: { projectDir: projectDirectory, action: "protect", offline: true },
+    });
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toBe("no-store");
+
+    const body = (await response.json()) as {
+      steps: { action: string; status: string }[];
+      overallBlocked: boolean;
+    };
+
+    expect(body.steps.map((step) => step.status)).toEqual([
+      "completed",
+      "skipped",
+      "skipped",
+    ]);
+    expect(body.overallBlocked).toBe(false);
+  } finally {
+    discardProject(projectDirectory);
+  }
+});
+
+test("running a project action from the panel updates the UI", async ({ page }) => {
+  const projectDirectory = temporaryProject();
+  const consoleErrors: string[] = [];
+
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => {
+    consoleErrors.push(error.message);
+  });
+
+  try {
+    await page.goto(`/?projectDir=${encodeURIComponent(projectDirectory)}`, {
+      waitUntil: "load",
+    });
+
+    await expect(page.getByRole("button", { name: "Audit Dependencies" })).toBeEnabled();
+    await page.getByRole("button", { name: "Audit Dependencies" }).click();
+    await expect(page.getByText(/package\(s\) scored/)).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+
+    expect(overflow).toBe(false);
+    expect(consoleErrors).toEqual([]);
+
+    const persisted = JSON.parse(
+      readFileSync(join(projectDirectory, ".slopguard", "audit.json"), "utf8"),
+    ) as { supplyChainScans: unknown[] };
+
+    expect(persisted.supplyChainScans.length).toBeGreaterThan(0);
+  } finally {
+    discardProject(projectDirectory);
+  }
+});
+
+test("POST /api/project/action refuses a foreign origin", async ({ request }) => {
+  const response = await request.post("/api/project/action", {
+    headers: { origin: "https://evil.example" },
+    data: { projectDir: "C:\\Projects", action: "protect" },
   });
 
   expect(response.status()).toBe(403);
