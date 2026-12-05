@@ -23,6 +23,7 @@ import {
 } from "@/lib/constants/security";
 import { GitGatekeeperError, runStagedSecretScan } from "@/lib/secrets/git-gatekeeper";
 import { HookInstallError, installPreCommitHook } from "@/lib/secrets/hook-installer";
+import { readAuditStore, writeAuditStore } from "@/lib/store/audit-store";
 import {
   createLiveRegistryClient,
   createMockRegistryClient,
@@ -341,6 +342,60 @@ export interface ExecuteProjectActionInput {
   action: ProjectActionName;
   offline?: boolean;
   force?: boolean;
+  /**
+   * Root of SlopGuard's central audit store, so `/`, `/supply-chain` and
+   * `/secrets` show this project's results. Defaults to this repository.
+   */
+  centralRoot?: string;
+}
+
+/** Windows paths compare case-insensitively; POSIX paths do not. */
+function comparablePath(value: string): string {
+  return IS_WINDOWS ? value.toLowerCase() : value;
+}
+
+/**
+ * Mirror a protected project's scan records into SlopGuard's central store.
+ *
+ * The project keeps its own `.slopguard/audit.json`; the dashboard reads the
+ * central one, so without this mirror a fresh 1-click protect would leave
+ * `/supply-chain` and `/secrets` empty. Records are merged by id, so a repeated
+ * sync of unchanged scans writes nothing.
+ */
+export function syncProjectAuditToCentral(
+  projectDirectory: string,
+  centralRoot: string = PACKAGE_ROOT,
+): boolean {
+  const central = resolve(centralRoot);
+
+  if (comparablePath(resolve(projectDirectory)) === comparablePath(central)) {
+    return false;
+  }
+
+  const projectStore = readAuditStore(projectDirectory);
+  const centralStore = readAuditStore(central);
+
+  const knownScanIds = new Set(centralStore.supplyChainScans.map((scan) => scan.id));
+  const knownSecretIds = new Set(centralStore.secretScans.map((scan) => scan.id));
+  const supplyChainScans = projectStore.supplyChainScans.filter(
+    (scan) => !knownScanIds.has(scan.id),
+  );
+  const secretScans = projectStore.secretScans.filter((scan) => !knownSecretIds.has(scan.id));
+
+  if (supplyChainScans.length === 0 && secretScans.length === 0) {
+    return false;
+  }
+
+  writeAuditStore(
+    {
+      ...centralStore,
+      supplyChainScans: [...supplyChainScans, ...centralStore.supplyChainScans],
+      secretScans: [...secretScans, ...centralStore.secretScans],
+    },
+    central,
+  );
+
+  return true;
 }
 
 const PROTECT_SEQUENCE: readonly ProjectActionName[] = ["audit", "scan-staged", "install-hook"];
@@ -373,15 +428,17 @@ export async function executeProjectAction(
   for (const action of requested) {
     if (action === "audit") {
       steps.push(await runSupplyChainStep(projectDirectory, offline));
-      continue;
-    }
-
-    if (action === "scan-staged") {
+    } else if (action === "scan-staged") {
       steps.push(runStagedSecretsStep(projectDirectory));
-      continue;
+    } else {
+      steps.push(runInstallHookStep(projectDirectory, input.action, input.force === true));
     }
 
-    steps.push(runInstallHookStep(projectDirectory, input.action, input.force === true));
+    // The dashboard reads the central store, so a scan the user just ran must
+    // be mirrored there as well as persisted in the project itself.
+    if (action === "audit" || action === "scan-staged") {
+      syncProjectAuditToCentral(projectDirectory, input.centralRoot);
+    }
   }
 
   return {

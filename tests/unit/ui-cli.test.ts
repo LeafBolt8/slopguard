@@ -44,16 +44,16 @@ describe("next binary resolution", () => {
 });
 
 describe("resolveUiPort", () => {
-  it("defaults to 3006 when no port is given", () => {
+  it("defaults to 3007 when no port is given", () => {
     expect(resolveUiPort(undefined)).toEqual({ ok: true, port: DEFAULT_UI_PORT });
-    expect(DEFAULT_UI_PORT).toBe(3006);
+    expect(DEFAULT_UI_PORT).toBe(3007);
   });
 
   it("accepts the valid TCP range", () => {
-    expect(resolveUiPort("3006")).toEqual({ ok: true, port: 3006 });
+    expect(resolveUiPort("3007")).toEqual({ ok: true, port: 3007 });
     expect(resolveUiPort("1")).toEqual({ ok: true, port: 1 });
     expect(resolveUiPort(String(MAX_TCP_PORT))).toEqual({ ok: true, port: MAX_TCP_PORT });
-    expect(resolveUiPort(" 3006 ")).toEqual({ ok: true, port: 3006 });
+    expect(resolveUiPort(" 3007 ")).toEqual({ ok: true, port: 3007 });
   });
 
   it("rejects zero, negatives, overflow, fractions and non-numeric input", () => {
@@ -72,16 +72,16 @@ describe("resolveUiPort", () => {
 
 describe("buildNextStartArgs", () => {
   it("binds the loopback host on the requested port", () => {
-    const args = buildNextStartArgs(3006);
+    const args = buildNextStartArgs(3007);
 
     expect(args).toContain("start");
     expect(args[args.indexOf("-H") + 1]).toBe(UI_HOST);
-    expect(args[args.indexOf("-p") + 1]).toBe("3006");
+    expect(args[args.indexOf("-p") + 1]).toBe("3007");
     expect(args.join(" ")).not.toContain("0.0.0.0");
   });
 
   it("never emits a wildcard bind for any port", () => {
-    for (const port of [1, 3006, MAX_TCP_PORT]) {
+    for (const port of [1, 3007, MAX_TCP_PORT]) {
       const joined = buildNextStartArgs(port).join(" ");
 
       expect(joined).not.toContain("0.0.0.0");
@@ -91,8 +91,8 @@ describe("buildNextStartArgs", () => {
   });
 
   it("builds the URL the CLI prints", () => {
-    expect(buildUiUrl(3006)).toBe("http://127.0.0.1:3006");
-    expect(buildUiUrl(3006)).toBe(`http://${UI_HOST}:3006`);
+    expect(buildUiUrl(3007)).toBe("http://127.0.0.1:3007");
+    expect(buildUiUrl(3007)).toBe(`http://${UI_HOST}:3007`);
   });
 });
 
@@ -109,9 +109,9 @@ describe("startUiServer", () => {
       return new EventEmitter() as unknown as ChildProcess;
     }) as unknown as typeof spawn;
 
-    const handle = startUiServer({ port: 3006, cwd: process.cwd(), spawnImpl: fakeSpawn });
+    const handle = startUiServer({ port: 3007, cwd: process.cwd(), spawnImpl: fakeSpawn });
 
-    expect(handle.url).toBe("http://127.0.0.1:3006");
+    expect(handle.url).toBe("http://127.0.0.1:3007");
     expect(calls).toHaveLength(1);
 
     const [call] = calls;
@@ -120,7 +120,7 @@ describe("startUiServer", () => {
     expect(call?.args[0]).toBe(NEXT_BIN_PATH);
     expect(call?.args).toContain("start");
     expect(call?.args[call.args.indexOf("-H") + 1]).toBe(UI_HOST);
-    expect(call?.args[call.args.indexOf("-p") + 1]).toBe("3006");
+    expect(call?.args[call.args.indexOf("-p") + 1]).toBe("3007");
     expect(call?.args.join(" ")).not.toContain("0.0.0.0");
   });
 });

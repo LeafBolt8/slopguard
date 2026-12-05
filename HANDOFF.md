@@ -547,15 +547,67 @@ Delivered:
 
 Observations worth carrying into any future pass:
 
-1. `3006` is now the dashboard port; the next pass uses `3007`, and `3001`–`3006` are retired.
+1. `3007` is now the dashboard port; the next pass uses `3008`, and `3001`–`3007` are retired.
 2. `node:util` `parseArgs` needs `allowNegative: true` for `--no-open` to resolve as `false`; without
    it the flag is silently ignored and the browser opens anyway.
 3. An injected browser opener is the only safe way to unit-test `--open`: the default opener launches
    `cmd.exe`, and a unit test must never pop a real window.
 4. A discovered-project fixture must be a real directory for `git init`; a missing `cwd` surfaces as
    `spawnSync git ENOENT`, not an honest validation error.
-5. The project API persists into the **target project's** `.slopguard/audit.json` (`repoRoot: projectDir`),
-   so protecting a sibling never writes scans into SlopGuard's own audit file.
+5. The project API persists into the **target project's** `.slopguard/audit.json` (`repoRoot: projectDir`)
+   **and** mirrors the same records into SlopGuard's central `.slopguard/audit.json`, because that is the
+   store the dashboard renders. Without the mirror, a fresh 1-click protect left `/supply-chain` and
+   `/secrets` empty.
 
 Final Git state after Pass 6: Passes 0–5 committed before it, Pass 6 committed last, `git status --short`
 empty. (The Pass 6 SHA is read from `git log`, not stored in this file: an amend rewrites its own hash.)
+
+---
+
+## 13. Pass 6.1 Execution Log — Sequential Plain-English Onboarding, 16 MiB Cap & Central Audit Sync
+
+Objective: make the 1-click flow usable by people with no security background — a separate jargon-free
+`Step 1 → Step 2 → Step 3` section, a Live registry default that actually works against real npm, and
+dashboard visibility for the scans a 1-click protect just ran — with no Pass 0–6 invariant weakened.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3007` all `http=000`; Passes 0–6 committed
+before the first Pass 6.1 edit.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Tests | `npm test` | 183/183 in 12 files |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0, all four routes plus `ƒ /api/project/{action,browse,discover}` |
+| E2E | `npx playwright test` | 34/34 in 14.8 s on `127.0.0.1:3007` |
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Cap | `MAX_REGISTRY_RESPONSE_BYTES` = `16_777_216`; the streamed-body abort and the 5 s request timeout are untouched |
+| Sync | `syncProjectAuditToCentral` merges project records into SlopGuard's central store by id; re-syncing unchanged scans is a no-op |
+| Wiring | `executeProjectAction` mirrors after `audit` and `scan-staged`; `centralRoot` is injectable so unit tests stay hermetic |
+| UX | `ProjectLauncher` is now `Step 1` pick → `Step 2` protect → `Step 3` plain-English result, with a three-bullet plain-language guide card |
+| Live | `useLiveRegistry` defaults to `true`; the checkbox is labelled `Check real npm website (Live)` with an offline hint |
+| Layout | `PostureDashboard` keeps every technical metric inside `aria-label="Technical Security Telemetry"` below the simple section |
+| Port | `DEFAULT_UI_PORT` `3007`; Playwright, `start-slopguard.bat`, CLI help and every unit/E2E origin follow |
+
+Observations worth carrying into any future pass:
+
+1. `3007` is the dashboard port; the next pass uses `3008`, and `3001`–`3007` are retired.
+2. A 256 KiB cap is smaller than a real packument. Raising it to 16 MiB keeps the hard abort while making
+   live audits of `next`/`react`/`typescript` succeed — the streamed reader, not the limit’s size, is what
+   guarantees bounded memory.
+3. The dashboard reads **one** store: the repository’s `.slopguard/audit.json`. A scanner that only writes
+   the target project's file is invisible, so the mirror is a product requirement, not a convenience.
+4. `<details>` keeps four competing buttons from overwhelming a beginner, but Playwright must expand it
+   before it can click the inner buttons — that is a test change, not a UI compromise.
+5. E2E must untick the Live checkbox before clicking a scan: the default now reaches the real registry, and
+   a test that depends on the network is not deterministic.
+6. A `ReadableStream` pulls ahead of its reader, so a byte counter can pass the cap before the consumer
+   sees the final chunk. Assert the typed abort, not the chunk count.
+
+Final Git state after Pass 6.1: Passes 0–6 committed before it, Pass 6.1 committed last, `git status
+--short` empty. (The Pass 6.1 SHA is read from `git log`, not stored in this file: an amend rewrites its own
+hash.)

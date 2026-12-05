@@ -170,8 +170,12 @@ export const BENCHMARK_WARMUP_PASSES = 1;
 export const BENCHMARK_MEASURE_ITERATIONS = 10;
 export const BENCHMARK_P95_BUDGET_MS = 150;
 
-/** Hard ceiling on a single registry response body; anything larger is aborted. */
-export const MAX_REGISTRY_RESPONSE_BYTES = 262_144;
+/**
+ * Hard ceiling on a single registry response body; anything larger is aborted.
+ * Real npm packuments (`next`, `react`, `typescript`) exceed 256 KiB, so the
+ * cap is 16 MiB: still strictly bounded against memory exhaustion.
+ */
+export const MAX_REGISTRY_RESPONSE_BYTES = 16_777_216;
 
 /** Per-request ceiling for the live registry adapter. */
 export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;

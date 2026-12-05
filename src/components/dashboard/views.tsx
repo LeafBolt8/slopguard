@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/dashboard/badge";
@@ -35,9 +36,19 @@ function PageHeader({ title, description }: PageHeaderProps) {
   );
 }
 
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Section({
+  title,
+  description,
+  children,
+  ariaLabel,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+  ariaLabel?: string;
+}) {
   return (
-    <section className="min-w-0 rounded-lg border border-subtle bg-surface">
+    <section aria-label={ariaLabel} className="min-w-0 rounded-lg border border-subtle bg-surface">
       <header className="min-w-0 border-b border-subtle px-4 py-3">
         <h2 className="text-sm font-semibold tracking-wide text-primary">{title}</h2>
         <p className="mt-1 text-xs text-muted">{description}</p>
@@ -46,6 +57,12 @@ function Section({ title, description, children }: { title: string; description:
     </section>
   );
 }
+
+const TECHNICAL_LINKS = [
+  { href: "/supply-chain", label: "Supply-chain inspector" },
+  { href: "/secrets", label: "Secret gatekeeper log" },
+  { href: "/benchmark", label: "Red-team benchmark" },
+] as const;
 
 function EmptyState({ title, body }: { title: string; body: ReactNode }) {
   return (
@@ -68,11 +85,25 @@ export function PostureDashboard({ store }: { store: AuditStore }) {
       />
 
       <Section
-        title="Protect a Project (1-Click Setup)"
-        description="Pick a local project, then audit its dependencies, scan its staged secrets and install its pre-commit hook in one click. Everything runs offline unless the live npm registry is enabled."
+        ariaLabel="Simple 3-Step Protection"
+        title="Simple 3-Step Protection"
+        description="No coding knowledge needed: pick your project folder, click one button, then read a plain-English result."
       >
         <ProjectLauncher />
       </Section>
+
+      <section
+        aria-label="Technical Security Telemetry"
+        className="flex min-w-0 flex-col gap-4 border-t border-strong pt-6"
+      >
+        <header className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight text-primary">
+            Technical Security Telemetry (Advanced)
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-secondary">
+            Rule ids, signal weights and clamped scores for every scan recorded on this machine.
+          </p>
+        </header>
 
       <Metrics>
         <Metrics.Item
@@ -142,6 +173,19 @@ export function PostureDashboard({ store }: { store: AuditStore }) {
           </ul>
         </Section>
       </div>
+
+        <nav aria-label="Technical detail pages" className="flex min-w-0 flex-wrap gap-2">
+          {TECHNICAL_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="rounded-md border border-subtle px-3 py-1.5 text-sm text-secondary hover:bg-elevated hover:text-primary"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      </section>
     </div>
   );
 }

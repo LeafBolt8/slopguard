@@ -8,7 +8,7 @@ import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguar
 
 const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
 
-const LOCAL_ORIGIN = "http://127.0.0.1:3006";
+const LOCAL_ORIGIN = "http://127.0.0.1:3007";
 const XSS_IMAGE = '<img src=x onerror=alert(1)>';
 const XSS_SCRIPT = '"><script>alert(1)</script>';
 const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";
@@ -269,12 +269,22 @@ test("the Protect a Project panel renders with no console errors or overflow", a
 
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Posture Overview");
-  await expect(page.getByText("Protect a Project (1-Click Setup)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Simple 3-Step Protection" })).toBeVisible();
+  await expect(page.getByText("What SlopGuard Does for Your Project", { exact: true })).toBeVisible();
+  await expect(page.getByText("Step 1 — Pick Your Project Folder", { exact: true })).toBeVisible();
+  await expect(page.getByText("Step 2 — Run 1-Click Protection", { exact: true })).toBeVisible();
+  await expect(page.getByText("Step 3 — Your Plain-English Result", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose Folder…" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Use for This Project" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Audit Dependencies" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Scan Staged Secrets" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Install Git Hook" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Protect My Project" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Live/ })).toBeChecked();
+  await expect(page.getByRole("region", { name: "Technical Security Telemetry" })).toBeVisible();
+
+  await page.getByText("Or run one step at a time", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Check App Packages Only" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Check for Leaked Passwords Only" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn On Auto-Guard Only" })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -307,6 +317,12 @@ test("POST /api/project/action protects a local project", async ({ request }) =>
       "skipped",
     ]);
     expect(body.overallBlocked).toBe(false);
+
+    // The dashboard reads the central store, so the project's scan must be
+    // mirrored there as well as persisted inside the project itself.
+    const central = (await (await request.get("/api/audit")).json()) as AuditStore;
+
+    expect(central.supplyChainScans.map((scan) => scan.packageName)).toContain("react");
   } finally {
     discardProject(projectDirectory);
   }
@@ -330,8 +346,12 @@ test("running a project action from the panel updates the UI", async ({ page }) 
       waitUntil: "load",
     });
 
-    await expect(page.getByRole("button", { name: "Audit Dependencies" })).toBeEnabled();
-    await page.getByRole("button", { name: "Audit Dependencies" }).click();
+    // Untick the Live registry so the run is deterministic, then expand the
+    // one-step-at-a-time controls.
+    await page.getByRole("checkbox", { name: /Live/ }).uncheck();
+    await page.getByText("Or run one step at a time", { exact: true }).click();
+    await expect(page.getByRole("button", { name: "Check App Packages Only" })).toBeEnabled();
+    await page.getByRole("button", { name: "Check App Packages Only" }).click();
     await expect(page.getByText(/package\(s\) scored/)).toBeVisible();
 
     const overflow = await page.evaluate(

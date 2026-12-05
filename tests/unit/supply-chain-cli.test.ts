@@ -4,7 +4,15 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { AUDIT_SCHEMA_VERSION, EXIT_CODES } from "@/lib/constants/security";
+import {
+  AUDIT_SCHEMA_VERSION,
+  EXIT_CODES,
+  MAX_REGISTRY_RESPONSE_BYTES,
+} from "@/lib/constants/security";
+import {
+  createLiveRegistryClient,
+  RegistryClientError,
+} from "@/lib/supply-chain/registry-client";
 import type { AuditStore, SupplyChainScanReport } from "@/types/slopguard";
 
 import { runCli } from "./helpers/cli-runner";
@@ -277,5 +285,67 @@ describe("slopguard argument handling", () => {
     expect(result.stdout).toContain("slopguard <command>");
     expect(result.stdout).toContain("--offline");
     expect(result.stderr).toBe("");
+  });
+});
+
+const MIB = 1024 * 1024;
+
+/** The retired cap, kept as a literal so the regression cannot silently return. */
+const RETIRED_CAP_BYTES = 262_144;
+
+describe("live registry response cap", () => {
+  it("is 16 MiB and accepts a packument larger than the retired 256 KiB cap", async () => {
+    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(16_777_216);
+
+    const payload = JSON.stringify({
+      "dist-tags": { latest: "19.3.1" },
+      versions: { "19.3.1": { scripts: { postinstall: "echo build" } } },
+      time: { "19.3.1": "2026-11-25T00:00:00.000Z" },
+      maintainers: [{ name: "a" }, { name: "b" }, { name: "c" }],
+      repository: { url: "git+https://github.com/facebook/react.git" },
+      padding: "x".repeat(RETIRED_CAP_BYTES + 1),
+    });
+
+    expect(payload.length).toBeGreaterThan(RETIRED_CAP_BYTES);
+
+    const client = createLiveRegistryClient({
+      fetchImpl: (async () => new Response(payload, { status: 200 })) as typeof fetch,
+    });
+
+    const metadata = await client.fetchPackageMetadata("react");
+
+    expect(metadata.version).toBe("19.3.1");
+    expect(metadata.maintainerCount).toBe(3);
+    expect(metadata.lifecycleScripts).toEqual({ postinstall: "echo build" });
+  });
+
+  it("aborts a streamed response that exceeds the cap", async () => {
+    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(16_777_216);
+
+    const chunkCount = 17; // 17 MiB: one MiB past the cap
+    let emitted = 0;
+
+    const client = createLiveRegistryClient({
+      fetchImpl: (async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (emitted >= chunkCount) {
+                controller.close();
+                return;
+              }
+
+              emitted += 1;
+              controller.enqueue(new Uint8Array(MIB).fill(0x20));
+            },
+          }),
+          { status: 200 },
+        )) as typeof fetch,
+    });
+
+    const failure = client.fetchPackageMetadata("next");
+
+    await expect(failure).rejects.toBeInstanceOf(RegistryClientError);
+    await expect(failure).rejects.toMatchObject({ code: "REGISTRY_RESPONSE_TOO_LARGE" });
   });
 });

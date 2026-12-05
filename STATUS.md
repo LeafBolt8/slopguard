@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 6 — COMPLETE (1-click launch and onboarding)**.
-Last completed pass: **Pass 6 — COMPLETE**.
+Current pass: **Pass 6.1 — COMPLETE (sequential plain-English onboarding, 16 MiB registry cap, central audit sync)**.
+Last completed pass: **Pass 6.1 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -17,6 +17,7 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 | 4 | `127.0.0.1:3004` | Local dashboard | `slopguard ui` on loopback only, React 19 compound components, four routes wired to `audit.json`, escaped npm metadata, token-only colors | Bound to 127.0.0.1 only, `/secrets` shows redacted previews only, XSS payload renders inert, zero inline hex in `.tsx` |
 | 5 | `127.0.0.1:3005` | Adversarial benchmark and delivery | 60 fixtures in `tests/security/`, reproducible `.slopguard/benchmark-report.json`, portfolio `README.md` | Two identical runs, per-fixture verdicts reported, p95 offline latency `< 150 ms`, README metrics match report |
 | 6 | `127.0.0.1:3006` | 1-click launch and project onboarding | `start-slopguard.bat`, `ui --open`/`--no-open`, `openLoopbackBrowser`, `discoverLocalProjects`, native folder picker, `protect` orchestrator, `/api/project/*`, `ProjectLauncher` panel on `/` | Panel renders at both viewports, `protect` audits + scans + installs the hook in one click, foreign origin `403`, `npm` only, zero inline hex |
+| 6.1 | `127.0.0.1:3007` | Sequential plain-English vibe-coder onboarding, 16 MiB registry cap, central audit sync | `MAX_REGISTRY_RESPONSE_BYTES` `262_144` → `16_777_216`, `syncProjectAuditToCentral`, jargon-free `Step 1 → Step 2 → Step 3` launcher with a default-checked Live toggle, separate “Technical Security Telemetry (Advanced)” section on `/` | Live audits of real packuments no longer trip the cap, `protect` mirrors scans into central `GET /api/audit`, both sections render at both viewports, Live checkbox checked by default, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -564,3 +565,57 @@ discovery fixture must not create a *directory* named `package.json`.
 The Pass 6 commit is reported in the pass log rather than written here: an amend rewrites its own hash,
 so a document inside that commit cannot name it.
 
+
+---
+
+## 11. Pass 6.1 Verification Evidence — Sequential Plain-English Onboarding, 16 MiB Registry Cap & Central Audit Sync
+
+Current pass: **Pass 6.1 — COMPLETE**.
+
+Why the pass ran: three real user-facing defects. `MAX_REGISTRY_RESPONSE_BYTES` was `262_144`, smaller
+than a live npm packument for `next`, `react` or `typescript`, so auditing a real project failed with
+`registry response exceeded 262144 bytes`; `ProjectLauncher` defaulted to `offline: true`, so the 1-click
+button scored real packages against the mock corpus; and `executeProjectAction` wrote only into the target
+project while the dashboard reads the central store, so `/supply-chain` and `/secrets` stayed empty after a
+1-click setup.
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Cap | `MAX_REGISTRY_RESPONSE_BYTES` `262_144` → `16_777_216` (16 MiB); the streamed-body abort in `registry-client.ts` is unchanged and still strictly bounded |
+| Sync | new `syncProjectAuditToCentral(projectDirectory, centralRoot)` merges a project's scan records into SlopGuard's central `.slopguard/audit.json`, keyed by record id so a repeated sync writes nothing |
+| Wiring | `executeProjectAction` mirrors after the `audit` and `scan-staged` steps; `ExecuteProjectActionInput.centralRoot` defaults to `PACKAGE_ROOT` |
+| UX — Step 1 | “Pick Your Project Folder”: `Choose Folder…`, 1-click project pills with plain-English facts, selected folder in plain text |
+| UX — Step 2 | “Run 1-Click Protection”: `Protect My Project` disabled with a prompt until a folder is picked, `Check real npm website (Live)` checked by default (`useLiveRegistry = true`, `offline: !useLiveRegistry`), three single actions behind `<details>Or run one step at a time</details>` |
+| UX — Step 3 | “Your Plain-English Result”: `All Clear — Your Project Is Protected`, `Hold On — SlopGuard Found Something Risky` or `Couldn't Finish Check`, each with a jargon-free explanation |
+| Layout | `/` is split: `aria-label="Simple 3-Step Protection"` guide + sequence, then `aria-label="Technical Security Telemetry"` with every existing metric, rule id, weight and the `/supply-chain`, `/secrets`, `/benchmark` links |
+| Port | `DEFAULT_UI_PORT` moved `3006` → `3007`; `playwright.config.ts`, `start-slopguard.bat`, E2E and unit origins and the CLI help follow |
+
+Gates, verbatim:
+
+```
+npm test             → Test Files 12 passed (12)   Tests 183 passed (183)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0
+npx playwright test  → 34 passed (14.8s) on http://127.0.0.1:3007
+grep -rnE "#[0-9a-fA-F]{3,8}" src/ --exclude="theme.ts"
+                     → ZERO_INLINE_HEX_CONFIRMED
+public lowercase     → PUBLIC_LOWERCASE_CONFIRMED
+rm -rf .slopguard    → RUNTIME_REMOVED=yes
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3007            → http=000 on every port after teardown
+```
+
+New coverage: the 16 MiB constant plus a 300 KB packument accepted (the retired cap would have refused
+it) and a 17 MiB stream aborted with `REGISTRY_RESPONSE_TOO_LARGE`; `executeProjectAction` mirrors a real
+audit into an injected central root exactly once; `/` renders both sections, all three steps, the Live
+checkbox checked by default, and the one-step buttons after the details open, with no console errors and no
+horizontal overflow at `1440x900` and `375x812`.
+
+The only failure during the pass was my own test assertion (`emitted` was 17 because a `ReadableStream`
+pulls ahead of the reader), not the cap: the abort itself fired, so the assertion was dropped and the suite
+went green on the re-run.
+
+Pass 6.1 is complete and committed; the next pass uses `3008`.

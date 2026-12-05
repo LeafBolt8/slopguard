@@ -559,7 +559,7 @@ script text, so nothing from a hostile manifest can reach `.slopguard/audit.json
 Adapter limits added in Pass 2 (`src/lib/constants/security.ts`):
 
 ```ts
-export const MAX_REGISTRY_RESPONSE_BYTES = 262_144;                     // streaming cap, then disconnect
+export const MAX_REGISTRY_RESPONSE_BYTES = 16_777_216;                   // streaming cap, then disconnect
 export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;                       // per request
 export const MOCK_REGISTRY_REFERENCE_DATE = "2026-11-30T00:00:00.000Z"; // offline replay clock
 export const MS_PER_DAY = 86_400_000;
@@ -807,9 +807,9 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6 — 1-Click Dashboard Launch, 1-Click Project Onboarding & Automated Local Actions |
+| Pass | 6.1 — Sequential Plain-English Onboarding, 16 MiB Registry Cap & Central Audit Sync |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-03T23:30:00Z` (local `2026-12-03 15:30:00 MPST`) |
+| Completion timestamp | `2026-12-06T05:45:00Z` (local `2026-12-05 21:45:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
 | Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f` and Pass 6 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
@@ -821,9 +821,20 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
 | Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 153 passing in 11 files |
-| E2E tests | 26 passing across `1440x900` and `375x812` on `127.0.0.1:3005` |
-| Port | `127.0.0.1:3006`, managed by Playwright, then torn down (`http=000`) |
+| Unit + security tests | 183 passing in 12 files |
+| E2E tests | 34 passing across `1440x900` and `375x812` on `127.0.0.1:3007` |
+| Port | `127.0.0.1:3007`, managed by Playwright, then torn down (`http=000`) |
+
+**Pass 6.1 gate evidence:**
+
+```
+npm test             → 183 passed (12 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0
+npx playwright test  → 34 passed (14.8s) on http://127.0.0.1:3007
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3007 http=000
+```
 
 **Pass 5 gate evidence:**
 
@@ -938,11 +949,12 @@ colours, and redacted secret previews.
 | Module | Responsibility |
 | --- | --- |
 | `src/lib/ui/ui-server.ts` | `openLoopbackBrowser` (strict `http://127.0.0.1:<port>`, `cmd.exe /c start`, 5 s timeout), `waitForUiReady` (bounded `/api/audit` probe), `resolveOpenBrowser` / `parseUiOpenFlag` |
-| `src/lib/project/project-actions.ts` | `resolveProjectDirectory` (UNC and reserved-device refusal), `discoverLocalProjects`, `openNativeFolderDialog`, `executeProjectAction` |
+| `src/lib/project/project-actions.ts` | `resolveProjectDirectory` (UNC and reserved-device refusal), `discoverLocalProjects`, `openNativeFolderDialog`, `executeProjectAction`, `syncProjectAuditToCentral` |
 | `src/lib/api/project-handler.ts` | loopback decision table: `403` foreign origin, `415` non-JSON body, `400` bad payload/path, `200` success |
 | `src/app/api/project/{discover,browse,action}/route.ts` | thin `NextResponse` wrappers with `Cache-Control: no-store` |
-| `src/components/dashboard/project-launcher.tsx` | the “Protect a Project (1-Click Setup)” client panel |
-| `start-slopguard.bat` | double-click launcher for `ui --port 3006` |
+| `src/components/dashboard/project-launcher.tsx` | the plain-English `Step 1 → Step 2 → Step 3` client panel inside `aria-label="Simple 3-Step Protection"` |
+| `src/components/dashboard/views.tsx` | `/` split into the simple section and `aria-label="Technical Security Telemetry"`, which keeps every metric and the detail links |
+| `start-slopguard.bat` | double-click launcher for `ui --port 3007` |
 
 Contracts worth preserving:
 
@@ -956,7 +968,40 @@ Contracts worth preserving:
    interpolated into PowerShell source, and it runs with `shell: false` and a 60 s timeout.
 5. `protect` = `audit` (if `package.json`) + `scan-staged` (if `.git`) + `install-hook` (`force: true`), and
    every skipped action is an explicit `skipped` step, never a silent pass.
-6. The project API writes scans into the **target** project's `.slopguard/audit.json`
-   (`repoRoot: projectDir`), so protecting a sibling never pollutes SlopGuard's own audit file.
+6. The project API writes scans into the **target** project's `.slopguard/audit.json` (`repoRoot: projectDir`)
+   **and** mirrors them into SlopGuard's central store, which is the one the dashboard renders. Both writes go
+   through `writeAuditStore`, so they are atomic and capped; a repeated sync is a no-op because records merge
+   by id.
 7. `POST /api/project/action` and `/browse` are loopback-only and JSON-only; a foreign `Origin`, an opaque
    `null`, a wrong content type, or a non-directory path is refused before any scan runs.
+8. The registry cap is a streaming ceiling, not a buffer size: 16 MiB admits real packuments while the
+   chunk-by-chunk reader still aborts anything larger with `REGISTRY_RESPONSE_TOO_LARGE`.
+
+---
+
+## Section G — Pass 6.1: Sequential Plain-English Onboarding, 16 MiB Cap & Central Sync
+
+Three user-visible defects drove this pass, and each has a structural fix rather than a copy tweak.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 16_777_216`; the streamed abort in `registry-client.ts` is unchanged |
+| `src/lib/project/project-actions.ts` | `syncProjectAuditToCentral` (id-keyed merge into the central store), `ExecuteProjectActionInput.centralRoot` (injectable for tests, `PACKAGE_ROOT` by default) |
+| `src/components/dashboard/project-launcher.tsx` | `Step 1` pick / `Step 2` protect / `Step 3` plain-English result, three-bullet guide card, `useLiveRegistry = true` |
+| `src/components/dashboard/views.tsx` | `PostureDashboard` split into `aria-label="Simple 3-Step Protection"` and `aria-label="Technical Security Telemetry"` |
+| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3007`, and every origin that follows it |
+
+Contracts worth preserving:
+
+1. The registry cap is enforced **while streaming**: raising it to 16 MiB admits a real packument, and a body
+   past the cap is still disconnected with `REGISTRY_RESPONSE_TOO_LARGE` instead of being buffered.
+2. The dashboard renders exactly one store — the repository's `.slopguard/audit.json`. `protect` persists the
+   target project's records **and** mirrors them centrally; merging by record id makes a repeat sync free.
+3. The simple section never exposes a rule id, weight or score, and the technical section never loses one. Both
+   are `<section aria-label=…>` regions so the split is machine-checkable.
+4. The Live toggle is the default (`useLiveRegistry = true`), because the offline corpus cannot judge real
+   packages; the copy tells a beginner exactly when to untick it.
+5. Every `THEME_TOKENS` rule still holds: no inline hex outside `theme.ts`, no new client boundary beyond
+   `ProjectLauncher` and `BenchmarkRunner`.
+
+Gate evidence for the pass lives in Section E and in `STATUS.md` §11.
