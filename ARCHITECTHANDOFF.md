@@ -559,7 +559,7 @@ script text, so nothing from a hostile manifest can reach `.slopguard/audit.json
 Adapter limits added in Pass 2 (`src/lib/constants/security.ts`):
 
 ```ts
-export const MAX_REGISTRY_RESPONSE_BYTES = 16_777_216;                   // streaming cap, then disconnect
+export const MAX_REGISTRY_RESPONSE_BYTES = 67_108_864;                   // streaming cap, then disconnect
 export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;                       // per request
 export const MOCK_REGISTRY_REFERENCE_DATE = "2026-11-30T00:00:00.000Z"; // offline replay clock
 export const MS_PER_DAY = 86_400_000;
@@ -807,9 +807,9 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6.1 — Sequential Plain-English Onboarding, 16 MiB Registry Cap & Central Audit Sync |
+| Pass | 6.2 — 64 MiB Packument Cap for Heavy Packages & Plain-English Step 3 Error Translation |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T05:45:00Z` (local `2026-12-05 21:45:00 MPST`) |
+| Completion timestamp | `2026-12-06T06:15:00Z` (local `2026-12-05 22:15:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
 | Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f` and Pass 6 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
@@ -821,19 +821,19 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
 | Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 183 passing in 12 files |
-| E2E tests | 34 passing across `1440x900` and `375x812` on `127.0.0.1:3007` |
-| Port | `127.0.0.1:3007`, managed by Playwright, then torn down (`http=000`) |
+| Unit + security tests | 186 passing in 12 files |
+| E2E tests | 34 passing across `1440x900` and `375x812` on `127.0.0.1:3008` |
+| Port | `127.0.0.1:3008`, managed by Playwright, then torn down (`http=000`) |
 
-**Pass 6.1 gate evidence:**
+**Pass 6.2 gate evidence:**
 
 ```
-npm test             → 183 passed (12 files)
+npm test             → 186 passed (12 files)
 npx tsc --noEmit     → TSC_EXIT=0
 npm run lint         → LINT_EXIT=0
 npm run build        → BUILD_EXIT=0
-npx playwright test  → 34 passed (14.8s) on http://127.0.0.1:3007
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3007 http=000
+npx playwright test  → 34 passed (14.2s) on http://127.0.0.1:3008
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3008 http=000
 ```
 
 **Pass 5 gate evidence:**
@@ -985,7 +985,7 @@ Three user-visible defects drove this pass, and each has a structural fix rather
 
 | Module | Responsibility |
 | --- | --- |
-| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 16_777_216`; the streamed abort in `registry-client.ts` is unchanged |
+| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 67_108_864`; the streamed abort in `registry-client.ts` is unchanged |
 | `src/lib/project/project-actions.ts` | `syncProjectAuditToCentral` (id-keyed merge into the central store), `ExecuteProjectActionInput.centralRoot` (injectable for tests, `PACKAGE_ROOT` by default) |
 | `src/components/dashboard/project-launcher.tsx` | `Step 1` pick / `Step 2` protect / `Step 3` plain-English result, three-bullet guide card, `useLiveRegistry = true` |
 | `src/components/dashboard/views.tsx` | `PostureDashboard` split into `aria-label="Simple 3-Step Protection"` and `aria-label="Technical Security Telemetry"` |
@@ -1005,3 +1005,31 @@ Contracts worth preserving:
    `ProjectLauncher` and `BenchmarkRunner`.
 
 Gate evidence for the pass lives in Section E and in `STATUS.md` §11.
+
+---
+
+## Section H — Pass 6.2: 64 MiB Packument Cap & Plain-English Step 3 Errors
+
+A manual 1-click protect of `barrio-fc` reached the live npm fetch and failed on `next`, whose full
+packument (all canary versions) is larger than 16 MiB. The fix is a wider streaming ceiling plus a
+human-readable error surface, not a bigger buffer.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 67_108_864`; the reader still aborts chunk by chunk |
+| `src/lib/project/project-errors.ts` | `formatFriendlyActionError(raw)` — pure, byte-limit / network / generic branches |
+| `src/components/dashboard/project-launcher.tsx` | Step 3 renders the plain-English headline and the raw detail in `TEXT_MUTED` |
+| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3008`, and every origin that follows it |
+
+Contracts worth preserving:
+
+1. The cap is still enforced **while streaming**: a 65 MiB body is cancelled with
+   `REGISTRY_RESPONSE_TOO_LARGE`, so 64 MiB is a ceiling on the document, not on memory.
+2. `formatFriendlyActionError` is pure and total: it never throws, and an unknown message still returns
+   plain guidance rather than the raw string.
+3. Step 3 keeps both surfaces: the plain-English headline first, the exact technical string underneath in
+   `TEXT_MUTED`, so a beginner acts and an expert still diagnoses.
+4. Every `THEME_TOKENS` rule still holds: no inline hex outside `theme.ts`, no new client boundary.
+5. `3001`–`3007` stay retired; `3008` is the only dashboard port this pass opens, and Playwright owns it.
+
+Gate evidence for the pass lives in Section E and in `STATUS.md`.

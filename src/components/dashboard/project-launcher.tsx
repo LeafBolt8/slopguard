@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { formatFriendlyActionError } from "@/lib/project/project-errors";
 import type {
   DiscoveredProject,
   ProjectActionName,
@@ -39,6 +40,7 @@ interface PlainResult {
   tone: BannerTone;
   title: string;
   detail: string;
+  technical?: string;
 }
 
 const PROTECT_ACTION: ProjectActionName = "protect";
@@ -288,10 +290,13 @@ export function ProjectLauncher() {
         const payload = (await response.json()) as ActionResponse;
 
         if (!response.ok || payload.steps === undefined) {
+          const rawMessage = payload.error ?? `The check failed with HTTP ${response.status}.`;
+
           setResult({
             tone: "block",
             title: ERROR_TITLE,
-            detail: payload.error ?? `The check failed with HTTP ${response.status}.`,
+            detail: formatFriendlyActionError(rawMessage),
+            technical: rawMessage,
           });
           return;
         }
@@ -486,6 +491,11 @@ export function ProjectLauncher() {
             <p className="mt-1 break-words text-sm leading-relaxed text-secondary">
               {result.detail}
             </p>
+            {result.technical !== undefined ? (
+              <p className="mt-1 break-words font-mono text-xs leading-relaxed text-muted">
+                {result.technical}
+              </p>
+            ) : null}
           </div>
         )}
 

@@ -18,6 +18,7 @@ import {
   ProjectActionError,
   syncProjectAuditToCentral,
 } from "@/lib/project/project-actions";
+import { formatFriendlyActionError } from "@/lib/project/project-errors";
 import type { ProjectActionResult, ProjectActionStep } from "@/types/slopguard";
 import {
   isLoopbackBrowserUrl,
@@ -27,8 +28,8 @@ import {
   waitForUiReady,
 } from "@/lib/ui/ui-server";
 
-const ENDPOINT = "http://127.0.0.1:3007/api/project/action";
-const LOCAL_ORIGIN = "http://127.0.0.1:3007";
+const ENDPOINT = "http://127.0.0.1:3008/api/project/action";
+const LOCAL_ORIGIN = "http://127.0.0.1:3008";
 
 let workDirectory = "";
 
@@ -36,7 +37,7 @@ function requestTo(
   endpoint: string,
   options: { origin?: string; body?: string; contentType?: string | null; method?: string } = {},
 ): Request {
-  const headers: Record<string, string> = { host: "127.0.0.1:3007" };
+  const headers: Record<string, string> = { host: "127.0.0.1:3008" };
 
   if (options.origin !== undefined) {
     headers["origin"] = options.origin;
@@ -81,18 +82,18 @@ afterEach(() => {
 
 describe("openLoopbackBrowser", () => {
   it("accepts only http://127.0.0.1:<valid port>", () => {
-    expect(isLoopbackBrowserUrl("http://127.0.0.1:3007")).toBe(true);
+    expect(isLoopbackBrowserUrl("http://127.0.0.1:3008")).toBe(true);
     expect(isLoopbackBrowserUrl("http://127.0.0.1:1")).toBe(true);
     expect(isLoopbackBrowserUrl("http://127.0.0.1:65535")).toBe(true);
 
     for (const invalid of [
-      "http://localhost:3007",
-      "https://127.0.0.1:3007",
+      "http://localhost:3008",
+      "https://127.0.0.1:3008",
       "http://127.0.0.1:0",
       "http://127.0.0.1:65536",
-      "http://127.0.0.1:3007/",
-      "http://127.0.0.1:3007/api/audit",
-      "http://evil.example:3007",
+      "http://127.0.0.1:3008/",
+      "http://127.0.0.1:3008/api/audit",
+      "http://evil.example:3008",
       "file:///C:/Projects/slopguard",
       "",
     ]) {
@@ -106,8 +107,8 @@ describe("openLoopbackBrowser", () => {
       opened.push(url);
     };
 
-    expect(openLoopbackBrowser("http://127.0.0.1:3007", opener)).toBe(true);
-    expect(opened).toEqual(["http://127.0.0.1:3007"]);
+    expect(openLoopbackBrowser("http://127.0.0.1:3008", opener)).toBe(true);
+    expect(opened).toEqual(["http://127.0.0.1:3008"]);
   });
 
   it("never calls the opener for anything else", () => {
@@ -142,8 +143,8 @@ describe("waitForUiReady", () => {
       return new Response("{}", { status: 200 });
     }) as typeof fetch;
 
-    await expect(waitForUiReady("http://127.0.0.1:3007", { fetchImpl })).resolves.toBe(true);
-    expect(probed).toEqual(["http://127.0.0.1:3007/api/audit"]);
+    await expect(waitForUiReady("http://127.0.0.1:3008", { fetchImpl })).resolves.toBe(true);
+    expect(probed).toEqual(["http://127.0.0.1:3008/api/audit"]);
   });
 
   it("stops at the deadline when the server never answers", async () => {
@@ -154,7 +155,7 @@ describe("waitForUiReady", () => {
     }) as unknown as typeof fetch;
 
     await expect(
-      waitForUiReady("http://127.0.0.1:3007", { fetchImpl, timeoutMs: 5, intervalMs: 1 }),
+      waitForUiReady("http://127.0.0.1:3008", { fetchImpl, timeoutMs: 5, intervalMs: 1 }),
     ).resolves.toBe(false);
     expect(calls).toBeGreaterThan(0);
   });
@@ -166,7 +167,7 @@ describe("waitForUiReady", () => {
       return new Response("{}", { status: 200 });
     }) as unknown as typeof fetch;
 
-    await expect(waitForUiReady("http://evil.example:3007", { fetchImpl })).resolves.toBe(false);
+    await expect(waitForUiReady("http://evil.example:3008", { fetchImpl })).resolves.toBe(false);
     expect(calls).toBe(0);
   });
 });
@@ -387,7 +388,7 @@ describe("executeProjectAction", () => {
 describe("project handler", () => {
   it("refuses a foreign origin with 403", () => {
     const discover = handleProjectDiscover(
-      requestTo("http://127.0.0.1:3007/api/project/discover", {
+      requestTo("http://127.0.0.1:3008/api/project/discover", {
         method: "GET",
         origin: "https://evil.example",
       }),
@@ -408,7 +409,7 @@ describe("project handler", () => {
     ];
 
     const result = handleProjectDiscover(
-      requestTo("http://127.0.0.1:3007/api/project/discover", {
+      requestTo("http://127.0.0.1:3008/api/project/discover", {
         method: "GET",
         origin: LOCAL_ORIGIN,
       }),
@@ -425,7 +426,7 @@ describe("project handler", () => {
       { execute: async () => fakeResult() },
     );
     const browse = await handleProjectBrowse(
-      requestTo("http://127.0.0.1:3007/api/project/browse", {
+      requestTo("http://127.0.0.1:3008/api/project/browse", {
         contentType: "text/plain",
         body: "{}",
       }),
@@ -474,11 +475,35 @@ describe("project handler", () => {
 
   it("returns the selected path from an injected folder picker", async () => {
     const result = await handleProjectBrowse(
-      requestTo("http://127.0.0.1:3007/api/project/browse", { origin: LOCAL_ORIGIN }),
+      requestTo("http://127.0.0.1:3008/api/project/browse", { origin: LOCAL_ORIGIN }),
       { browse: () => ({ selectedPath: "C:\\Projects\\beta", cancelled: false }) },
     );
 
     expect(result.status).toBe(200);
     expect(result.body).toEqual({ selectedPath: "C:\\Projects\\beta", cancelled: false });
+  });
+});
+
+describe("formatFriendlyActionError", () => {
+  it("translates a byte-limit failure into plain English", () => {
+    const message = formatFriendlyActionError(
+      "registry response exceeded 67108864 bytes",
+    );
+
+    expect(message).toContain("download limit");
+    expect(message.toLowerCase()).not.toContain("bytes");
+  });
+
+  it("translates a network failure into plain English", () => {
+    expect(formatFriendlyActionError("fetch failed")).toContain("internet connection");
+    expect(formatFriendlyActionError("request timed out after 5000 ms")).toContain(
+      "internet connection",
+    );
+  });
+
+  it("falls back to plain guidance for an unknown failure", () => {
+    expect(formatFriendlyActionError("something odd happened")).toContain(
+      "exact detail is shown below",
+    );
   });
 });

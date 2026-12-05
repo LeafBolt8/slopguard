@@ -611,3 +611,45 @@ Observations worth carrying into any future pass:
 Final Git state after Pass 6.1: Passes 0–6 committed before it, Pass 6.1 committed last, `git status
 --short` empty. (The Pass 6.1 SHA is read from `git log`, not stored in this file: an amend rewrites its own
 hash.)
+
+---
+
+## 14. Pass 6.2 Execution Log — 64 MiB Packument Cap & Plain-English Step 3 Errors
+
+Objective: let a live audit of a heavy package finish, and make Step 3 read in everyday language while
+keeping the exact technical detail — with no Pass 0–6.1 invariant weakened.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3007` all `http=000`; Passes 0–6.1
+committed before the first Pass 6.2 edit.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Tests | `npm test` | 186/186 in 12 files |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0, all four routes plus `ƒ /api/project/{action,browse,discover}` |
+| E2E | `npx playwright test` | 34/34 in 14.2 s on `127.0.0.1:3008` |
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Cap | `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864`; the streamed abort is untouched |
+| Errors | pure `formatFriendlyActionError` in `src/lib/project/project-errors.ts` |
+| Step 3 | plain-English headline plus the raw technical string underneath in `TEXT_MUTED` |
+| Port | `DEFAULT_UI_PORT` `3008`; Playwright, `start-slopguard.bat`, CLI help and every unit/E2E origin follow |
+| Tests | cap `67_108_864` + 65 MiB abort; `formatFriendlyActionError` byte/network/generic branches |
+
+Observations worth carrying into any future pass:
+
+1. `3008` is the dashboard port; the next pass uses `3009`, and `3001`–`3008` are retired.
+2. A heavy packument is real: `next` exceeds 16 MiB, so a 16 MiB cap is a false ceiling for live audits.
+   Raising it to 64 MiB keeps the chunk-by-chunk abort as the actual memory guarantee.
+3. The dashboard wants one plain-English sentence and one raw string, in that order. Keep the raw detail
+   in `TEXT_MUTED` so the fix is visible without a beginner parsing HTTP.
+4. A 65 MiB stream is the regression probe: it must still reject, which proves the ceiling did not become
+   an unbounded buffer.
+
+Final Git state after Pass 6.2: Passes 0–6.1 committed before it, Pass 6.2 committed last, `git status
+--short` empty. (The Pass 6.2 SHA is read from `git log`, not stored in this file: an amend rewrites its own
+hash.)

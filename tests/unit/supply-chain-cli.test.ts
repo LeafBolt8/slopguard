@@ -290,12 +290,12 @@ describe("slopguard argument handling", () => {
 
 const MIB = 1024 * 1024;
 
-/** The retired cap, kept as a literal so the regression cannot silently return. */
-const RETIRED_CAP_BYTES = 262_144;
+/** The retired 16 MiB cap, kept as a literal so the regression cannot silently return. */
+const RETIRED_CAP_BYTES = 16_777_216;
 
 describe("live registry response cap", () => {
-  it("is 16 MiB and accepts a packument larger than the retired 256 KiB cap", async () => {
-    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(16_777_216);
+  it("is 64 MiB and accepts a packument larger than the retired 16 MiB cap", async () => {
+    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(67_108_864);
 
     const payload = JSON.stringify({
       "dist-tags": { latest: "19.3.1" },
@@ -320,9 +320,9 @@ describe("live registry response cap", () => {
   });
 
   it("aborts a streamed response that exceeds the cap", async () => {
-    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(16_777_216);
+    expect(MAX_REGISTRY_RESPONSE_BYTES).toBe(67_108_864);
 
-    const chunkCount = 17; // 17 MiB: one MiB past the cap
+    const chunkCount = 65; // 65 MiB: one MiB past the 64 MiB cap
     let emitted = 0;
 
     const client = createLiveRegistryClient({

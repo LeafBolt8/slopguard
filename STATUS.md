@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 6.1 — COMPLETE (sequential plain-English onboarding, 16 MiB registry cap, central audit sync)**.
-Last completed pass: **Pass 6.1 — COMPLETE**.
+Current pass: **Pass 6.2 — COMPLETE (64 MiB packument cap for heavy packages, plain-English Step 3 error translation)**.
+Last completed pass: **Pass 6.2 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -18,6 +18,8 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 | 5 | `127.0.0.1:3005` | Adversarial benchmark and delivery | 60 fixtures in `tests/security/`, reproducible `.slopguard/benchmark-report.json`, portfolio `README.md` | Two identical runs, per-fixture verdicts reported, p95 offline latency `< 150 ms`, README metrics match report |
 | 6 | `127.0.0.1:3006` | 1-click launch and project onboarding | `start-slopguard.bat`, `ui --open`/`--no-open`, `openLoopbackBrowser`, `discoverLocalProjects`, native folder picker, `protect` orchestrator, `/api/project/*`, `ProjectLauncher` panel on `/` | Panel renders at both viewports, `protect` audits + scans + installs the hook in one click, foreign origin `403`, `npm` only, zero inline hex |
 | 6.1 | `127.0.0.1:3007` | Sequential plain-English vibe-coder onboarding, 16 MiB registry cap, central audit sync | `MAX_REGISTRY_RESPONSE_BYTES` `262_144` → `16_777_216`, `syncProjectAuditToCentral`, jargon-free `Step 1 → Step 2 → Step 3` launcher with a default-checked Live toggle, separate “Technical Security Telemetry (Advanced)” section on `/` | Live audits of real packuments no longer trip the cap, `protect` mirrors scans into central `GET /api/audit`, both sections render at both viewports, Live checkbox checked by default, zero inline hex |
+
+| 6.2 | `127.0.0.1:3008` | 64 MiB packument cap for heavy packages + plain-English Step 3 error translation | `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864`, pure `formatFriendlyActionError` shown in Step 3 with the raw detail underneath in muted text, `DEFAULT_UI_PORT` `3008` | A live audit of `next` no longer trips the cap, byte-limit and network errors read in plain English, 186 unit + 34 E2E green on 3008, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -619,3 +621,31 @@ pulls ahead of the reader), not the cap: the abort itself fired, so the assertio
 went green on the re-run.
 
 Pass 6.1 is complete and committed; the next pass uses `3008`.
+
+### Pass 6.2 — COMPLETE
+
+Objective: make a live audit of a heavy package (`next`, whose full packument exceeds 16 MiB) finish,
+and turn a raw Step 3 failure into plain English while keeping the exact technical detail.
+
+Delivered:
+- `src/lib/constants/security.ts`: `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864` (64 MiB); the
+  chunk-by-chunk abort in `registry-client.ts` is unchanged, so memory stays bounded.
+- `src/lib/project/project-errors.ts`: pure `formatFriendlyActionError(raw)` translating byte-limit and
+  network/timeout failures into plain-English headlines.
+- `src/components/dashboard/project-launcher.tsx`: Step 3 shows the plain-English message with the exact raw
+  detail underneath in `TEXT_MUTED`.
+- `DEFAULT_UI_PORT` `3008`; `start-slopguard.bat`, `playwright.config.ts`, CLI help and every unit/E2E origin follow.
+- `tests/unit/supply-chain-cli.test.ts`: cap is `67_108_864`, and a 65 MiB stream still aborts with
+  `REGISTRY_RESPONSE_TOO_LARGE`.
+- `tests/unit/project-actions.test.ts`: `formatFriendlyActionError` translates byte-limit, network and unknown failures.
+
+Gate evidence:
+
+```
+npm test             → 186 passed (12 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0
+npx playwright test  → 34 passed (14.2s) on http://127.0.0.1:3008
+ZERO_INLINE_HEX_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3008 http=000
+```

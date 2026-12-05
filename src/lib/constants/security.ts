@@ -172,10 +172,11 @@ export const BENCHMARK_P95_BUDGET_MS = 150;
 
 /**
  * Hard ceiling on a single registry response body; anything larger is aborted.
- * Real npm packuments (`next`, `react`, `typescript`) exceed 256 KiB, so the
- * cap is 16 MiB: still strictly bounded against memory exhaustion.
+ * A heavy package (`next`, with thousands of canary versions) ships a full
+ * packument far past 16 MiB, so the cap is 64 MiB: still strictly bounded
+ * against memory exhaustion because the reader aborts chunk by chunk.
  */
-export const MAX_REGISTRY_RESPONSE_BYTES = 16_777_216;
+export const MAX_REGISTRY_RESPONSE_BYTES = 67_108_864;
 
 /** Per-request ceiling for the live registry adapter. */
 export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;
