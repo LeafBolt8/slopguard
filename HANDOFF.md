@@ -147,6 +147,7 @@ only names above; never invent a folder name; a name absent from this table does
 | 3 | `http://127.0.0.1:3003` | Gatekeeper verification surface | same check on 3003 |
 | 4 | `http://127.0.0.1:3004` | `slopguard ui` dashboard | same check on 3004 |
 | 5 | `http://127.0.0.1:3005` | Benchmark report surface | same check on 3005 |
+| 6.4 | `http://127.0.0.1:3010` | Dashboard: Project Status tab + plain-English revamp | same check on 3010 |
 
 One port per pass, never concurrently. `http=000` means the port is closed and teardown is confirmed;
 it is not a success signal for a running server.
@@ -707,3 +708,49 @@ Observations worth carrying into any future pass:
 Final Git state after Pass 6.3: Passes 0–6.2 committed before it, Pass 6.3 committed last, `git status
 --short` empty. (The Pass 6.3 SHA is read from `git log`, not stored in this file: an amend rewrites its own
 hash.)
+
+## 16. Pass 6.4 Execution Log — Project Status Tab, Plain-English Revamp & Clean UI
+
+Objective: one place that answers “do I need to run Protect My Project again?”, in everyday words, plus a
+sweep of the four existing tabs so jargon no longer leads.
+
+Delivered:
+- `src/lib/project/project-status.ts`: `getProjectsProtectionStatus({ baseParentDir, centralRoot, homeDir,
+  psProfilePaths })`. Per project: `hookStatus`, `hasAgentGuard`, `lastScanAt`, `lastScanSummary`,
+  `packageJsonChangedSinceScan`, `protectionLevel` (`PROTECTED`/`NEEDS_REFRESH`/`UNPROTECTED`),
+  `statusHeadline` (`Protected & Up to Date`/`Needs Quick Refresh`/`Not Protected Yet`) and `rerunAdvice`.
+- `src/lib/dashboard/plain-english.ts`: `formatProjectScanTime` (UTC, deterministic) and
+  `describeProjectScan`; kept free of `node:` imports because the status panel is a client component.
+- `GET /api/project/status` + `handleProjectStatus`: loopback only, `no-store`, no client-supplied root.
+- `/status`: `ProjectStatusView` — terminal guard On/Off for Git Bash and PowerShell with 1-click install, and
+  per-project cards with the four-item checklist, the explicit rerun answer with reasons, and 1-click
+  Protect/Refresh calling `POST /api/project/action` with `offline: false` then `router.refresh()`.
+- `PrimaryNav`: Overview, Project Status, App Packages, Passwords & Secrets, Self-Test; active tab carries
+  `aria-current="page"`. The nav wraps instead of scrolling, so 375 px never overflows.
+- `views.tsx`: `/` is exactly two sections (Quick Protect; Your Safety Summary with four everyday metrics,
+  plain activity and links). `/supply-chain`, `/secrets` and `/benchmark` now lead with plain English while
+  keeping scores, signal codes/weights, rule ids, digests and thresholds.
+- The Hands-Free terminal card moved from `ProjectLauncher` to `/status`; Overview keeps a compact status
+  strip and a link, so the control exists in exactly one place.
+- `DEFAULT_UI_PORT` `3010`; `start-slopguard.bat`, `playwright.config.ts`, CLI help and test origins follow.
+
+Two corrections during the pass, neither a gate failure twice: the `/status` build failed because the client
+panel imported `node:child_process` transitively (fixed by extracting the pure formatters), and one E2E
+assertion still expected the word `CRITICAL` where the badge now reads “Blocked”.
+
+Gate evidence:
+
+```text
+npm test             → 205 passed (14 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/status, ƒ /status)
+npx playwright test  → 40 passed (17.1s) on http://127.0.0.1:3010
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3010            → http=000
+```
+
+Not verified: the Protect/Refresh buttons were rendered and asserted, never clicked in E2E, because a click
+would run a live audit and rewrite the user's real project folders. The install path itself is covered by the
+unit tests with injected temporary homes.

@@ -16,6 +16,7 @@ import {
   FOLDER_DIALOG_TIMEOUT_MS,
   MAX_DISCOVERED_PROJECTS,
   MOCK_REGISTRY_REFERENCE_DATE,
+  PACKAGE_MANIFEST_FILENAME,
   PRE_COMMIT_HOOK_FILENAME,
   PROJECT_ACTIONS,
   PROJECT_AGENT_FILENAME,
@@ -45,7 +46,6 @@ import type {
   ProjectActionStep,
 } from "@/types/slopguard";
 
-const PACKAGE_MANIFEST_FILENAME = "package.json";
 const GIT_DIRECTORY_NAME = ".git";
 const GIT_HOOKS_DIRECTORY_NAME = "hooks";
 

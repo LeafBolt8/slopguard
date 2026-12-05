@@ -14,15 +14,15 @@ import {
 } from "@/lib/project/shell-guard";
 import { installPreCommitHook } from "@/lib/secrets/hook-installer";
 
-const ENDPOINT = "http://127.0.0.1:3009/api/project/shell-guard";
-const LOCAL_ORIGIN = "http://127.0.0.1:3009";
+const ENDPOINT = "http://127.0.0.1:3010/api/project/shell-guard";
+const LOCAL_ORIGIN = "http://127.0.0.1:3010";
 
 let sandbox = "";
 
 function shellGuardRequest(
   options: { origin?: string; contentType?: string | null; body?: string; method?: string } = {},
 ): Request {
-  const headers: Record<string, string> = { host: "127.0.0.1:3009" };
+  const headers: Record<string, string> = { host: "127.0.0.1:3010" };
 
   if (options.origin !== undefined) {
     headers["origin"] = options.origin;

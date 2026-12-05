@@ -8,7 +8,7 @@ import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguar
 
 const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
 
-const LOCAL_ORIGIN = "http://127.0.0.1:3009";
+const LOCAL_ORIGIN = "http://127.0.0.1:3010";
 const XSS_IMAGE = '<img src=x onerror=alert(1)>';
 const XSS_SCRIPT = '"><script>alert(1)</script>';
 const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";
@@ -117,13 +117,13 @@ test("the supply-chain inspector renders scored rows with token-coloured badges"
   const response = await page.goto("/supply-chain", { waitUntil: "load" });
 
   expect(response?.ok()).toBe(true);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Supply-Chain Inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("App Packages");
   await expect(page.getByText("recat", { exact: true })).toBeVisible();
   await expect(page.getByText("react (±2)", { exact: false })).toBeVisible();
-  await expect(page.getByText("CRITICAL").first()).toBeVisible();
+  await expect(page.getByText("Blocked", { exact: true }).first()).toBeVisible();
 
-  await page.getByText("2 signal(s)").first().click();
-  await expect(page.getByText("TYPOSQUAT_PROXIMITY").first()).toBeVisible();
+  await page.getByText("2 risk signals").first().click();
+  await expect(page.getByText("TYPOSQUAT_PROXIMITY", { exact: false }).first()).toBeVisible();
 });
 
 test("the secrets log shows redacted previews only", async ({ page }) => {
@@ -132,7 +132,7 @@ test("the secrets log shows redacted previews only", async ({ page }) => {
   expect(response?.ok()).toBe(true);
   await expect(page.getByText(REDACTED_PREVIEW, { exact: true })).toBeVisible();
   await expect(page.getByText("SG-SEC-003", { exact: true })).toBeVisible();
-  await expect(page.getByText("GitHub Tokens", { exact: true })).toBeVisible();
+  await expect(page.getByText("A GitHub access token", { exact: true })).toBeVisible();
 
   const bodyText = await page.evaluate(() => document.body.textContent ?? "");
 
@@ -268,8 +268,8 @@ test("the Protect a Project panel renders with no console errors or overflow", a
   const response = await page.goto("/", { waitUntil: "load" });
 
   expect(response?.ok()).toBe(true);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Posture Overview");
-  await expect(page.getByRole("region", { name: "Simple 3-Step Protection" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Overview");
+  await expect(page.getByRole("region", { name: "Quick Protect (3 Simple Steps)" })).toBeVisible();
   await expect(page.getByText("What SlopGuard Does for Your Project", { exact: true })).toBeVisible();
   await expect(page.getByText("Step 1 — Pick Your Project Folder", { exact: true })).toBeVisible();
   await expect(page.getByText("Step 2 — Run 1-Click Protection", { exact: true })).toBeVisible();
@@ -277,7 +277,12 @@ test("the Protect a Project panel renders with no console errors or overflow", a
   await expect(page.getByRole("button", { name: "Choose Folder…" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Protect My Project" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Live/ })).toBeChecked();
-  await expect(page.getByRole("region", { name: "Technical Security Telemetry" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your Safety Summary" })).toBeVisible();
+  await expect(page.getByText("Risky Packages Blocked", { exact: true })).toBeVisible();
+  await expect(page.getByText("Leaked Passwords Stopped", { exact: true })).toBeVisible();
+  await expect(page.getByText("Self-Test Accuracy", { exact: true })).toBeVisible();
+  await expect(page.getByText("Total Checks Saved", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Project Status →" })).toBeVisible();
 
   await page.getByText("Or run one step at a time", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Check App Packages Only" })).toBeVisible();
@@ -294,9 +299,29 @@ test("the Protect a Project panel renders with no console errors or overflow", a
   expect(consoleErrors).toEqual([]);
 });
 
-test("the Terminal Auto-Guard control renders with no console errors or overflow", async ({
-  page,
-}) => {
+test("top navigation reaches every tab and marks the active one", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+
+  const nav = page.getByRole("navigation", { name: "Primary" });
+
+  for (const label of [
+    "Overview",
+    "Project Status",
+    "App Packages",
+    "Passwords & Secrets",
+    "Self-Test",
+  ]) {
+    await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+
+  await nav.getByRole("link", { name: "Project Status", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Project Status");
+  await expect(
+    nav.getByRole("link", { name: "Project Status", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("the Project Status tab renders system and per-project protection", async ({ page }) => {
   const consoleErrors: string[] = [];
 
   page.on("console", (message) => {
@@ -308,13 +333,21 @@ test("the Terminal Auto-Guard control renders with no console errors or overflow
     consoleErrors.push(error.message);
   });
 
-  const response = await page.goto("/", { waitUntil: "load" });
+  const response = await page.goto("/status", { waitUntil: "load" });
 
   expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Project Status");
   await expect(
-    page.getByRole("region", { name: "Automatic Terminal Protection (Hands-Free)" }),
+    page.getByRole("region", { name: "System-Wide Terminal Protection" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Turn On Terminal Auto-Guard" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Terminal Auto-Guard/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Project-by-Project Protection" })).toBeVisible();
+  await expect(
+    page.getByText("Do I need to run Protect My Project again?").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Protect Now|Refresh Protection/ }).first(),
+  ).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,

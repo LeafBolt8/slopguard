@@ -21,7 +21,12 @@ import {
   ProjectActionError,
   type ExecuteProjectActionInput,
 } from "@/lib/project/project-actions";
-import type { DiscoveredProject, ProjectActionResult } from "@/types/slopguard";
+import { getProjectsProtectionStatus } from "@/lib/project/project-status";
+import type {
+  DiscoveredProject,
+  ProjectActionResult,
+  ProjectsProtectionStatus,
+} from "@/types/slopguard";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -155,6 +160,44 @@ export async function handleProjectShellGuard(
     return refused(
       HTTP_INTERNAL_ERROR,
       error instanceof Error ? error.message : "the terminal guard failed",
+    );
+  }
+}
+
+export interface ProjectStatusHandlerOptions {
+  status?: () => ProjectsProtectionStatus;
+}
+
+/**
+ * `GET /api/project/status`: every local project with its plain-English
+ * protection verdict, plus the system-wide terminal guard state.
+ *
+ * Like the shell-guard route it accepts no root from the client: the read-only
+ * inspector always uses the real projects folder, and only unit tests inject
+ * an alternative.
+ */
+export function handleProjectStatus(
+  request: Request,
+  options: ProjectStatusHandlerOptions = {},
+): ProjectApiResult {
+  if (request.method !== "GET") {
+    return refused(HTTP_METHOD_NOT_ALLOWED, "only GET is supported");
+  }
+
+  const forbidden = requireLoopback(request);
+
+  if (forbidden !== null) {
+    return forbidden;
+  }
+
+  try {
+    const status = options.status ?? (() => getProjectsProtectionStatus());
+
+    return { status: HTTP_OK, body: { ...status() } };
+  } catch (error) {
+    return refused(
+      HTTP_INTERNAL_ERROR,
+      error instanceof Error ? error.message : "the project status check failed",
     );
   }
 }

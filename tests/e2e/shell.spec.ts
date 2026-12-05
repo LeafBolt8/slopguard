@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/supply-chain", "/secrets", "/benchmark"] as const;
+const ROUTES = ["/", "/status", "/supply-chain", "/secrets", "/benchmark"] as const;
 
 for (const route of ROUTES) {
   test(`renders ${route} cleanly at this viewport`, async ({ page }) => {
@@ -54,8 +54,8 @@ test("navigation reaches every surface from the shell", async ({ page }) => {
 
   const nav = page.getByRole("navigation", { name: "Primary" });
 
-  await expect(nav.getByRole("link", { name: "Supply Chain" })).toBeVisible();
-  await nav.getByRole("link", { name: "Secrets" }).click();
+  await expect(nav.getByRole("link", { name: "App Packages", exact: true })).toBeVisible();
+  await nav.getByRole("link", { name: "Passwords & Secrets", exact: true }).click();
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Secret Gatekeeper");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Passwords & Secrets");
 });

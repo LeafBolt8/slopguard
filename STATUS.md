@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 6.3 — COMPLETE (zero-touch npm install shell guard, project AGENTS.md rule, package.json hook audit)**.
-Last completed pass: **Pass 6.3 — COMPLETE**.
+Current pass: **Pass 6.4 — COMPLETE (dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul)**.
+Last completed pass: **Pass 6.4 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -21,6 +21,7 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 | 6.2 | `127.0.0.1:3008` | 64 MiB packument cap for heavy packages + plain-English Step 3 error translation | `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864`, pure `formatFriendlyActionError` shown in Step 3 with the raw detail underneath in muted text, `DEFAULT_UI_PORT` `3008` | A live audit of `next` no longer trips the cap, byte-limit and network errors read in plain English, 186 unit + 34 E2E green on 3008, zero inline hex |
 | 6.3 | `127.0.0.1:3009` | Zero-touch auto-guard: `npm install` shell interceptor, project `AGENTS.md` rule, package.json hook audit | Marker-bounded `npm()` guard in `.bashrc` + both PowerShell profiles, `ensureProjectAgentGuard` on 1-click protect, `pre-commit` audits a staged `package.json`, `/api/project/shell-guard`, `DEFAULT_UI_PORT` `3009` | Guard blocks a risky install before npm runs, repeat installs write no file, `AGENTS.md` notes survive, 195 unit + 36 E2E green on 3009, zero inline hex |
+| 6.4 | `127.0.0.1:3010` | Dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul | `getProjectsProtectionStatus` (hook generation, `AGENTS.md` rule, scan age, `package.json` drift), `GET /api/project/status`, `/status` cards with per-project Protect/Refresh, 5-tab plain-English navigation, revamped `/`, `/supply-chain`, `/secrets`, `/benchmark`, `DEFAULT_UI_PORT` `3010` | Every project classifies as Protected / Needs Quick Refresh / Not Protected Yet with plain-English reasons, `/status` interactive controls render at both viewports with zero console errors and zero overflow, 205 unit + 40 E2E green on 3010, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -686,3 +687,50 @@ ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
 find . -maxdepth 3 -name ".tmp-*" → no output
 3001–3009            → http=000 (3008 held a leftover `next start -p 3008`, PID 21036, stopped)
 ```
+
+### Pass 6.4 — COMPLETE
+
+Objective: answer “am I still protected?” in one place, in everyday words, without losing a single rule id,
+score or raw detail, and clean up the four existing tabs.
+
+Delivered:
+- `src/lib/project/project-status.ts`: `getProjectsProtectionStatus({ baseParentDir, centralRoot, homeDir,
+  psProfilePaths })` returns the terminal-guard state plus one `ProjectProtectionStatus` per sibling folder:
+  `hookStatus` (`UP_TO_DATE` / `OUTDATED` / `MISSING` / `NO_GIT`), `hasAgentGuard`, `lastScanAt`,
+  `lastScanSummary`, `packageJsonChangedSinceScan`, `protectionLevel`, `statusHeadline` and `rerunAdvice`.
+- `src/lib/dashboard/plain-english.ts`: client-safe `formatProjectScanTime` (UTC, deterministic, so
+  hydration cannot mismatch) and `describeProjectScan`.
+- `src/lib/api/project-handler.ts` + `src/app/api/project/status/route.ts`: `GET /api/project/status`, loopback
+  only, `405` for other methods, `Cache-Control: no-store`, no client-supplied root.
+- `src/app/status/page.tsx` + `src/components/dashboard/project-status-view.tsx`: system-wide terminal card
+  (Git Bash / PowerShell on/off, 1-click install) and per-project cards with a four-item checklist, the
+  explicit “Do I need to run Protect My Project again?” answer with reasons, and 1-click
+  Protect/Refresh (`POST /api/project/action`, `offline: false`) followed by `router.refresh()`.
+- `src/components/shell/PrimaryNav.tsx`: Overview, Project Status, App Packages, Passwords & Secrets, Self-Test,
+  with `aria-current="page"` on the active tab.
+- `views.tsx`: `/` is now exactly two sections — Quick Protect and Your Safety Summary (four everyday metrics,
+  plain-English activity, links); the technical telemetry block and CLI cheat-sheet were removed, and every
+  rule id, weight, score, digest and threshold survives on `/supply-chain`, `/secrets` and `/benchmark`.
+- `/supply-chain`: everyday status words (Safe to use / Needs caution / Blocked) beside the numeric score, with
+  signal codes and weights inside the expandable detail. `/secrets`: plain rule descriptions with masked
+  previews. `/benchmark`: Self-Test wording with plain category descriptions.
+- `DEFAULT_UI_PORT` `3010`; `start-slopguard.bat`, `playwright.config.ts`, CLI help and every unit/E2E origin follow.
+
+Gate evidence:
+
+```text
+npm test             → 205 passed (14 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/status and ƒ /status in the route table)
+npx playwright test  → 40 passed (17.1s) on http://127.0.0.1:3010
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED
+rm -rf .slopguard    → RUNTIME_REMOVED=yes
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3010            → http=000 on every port after teardown
+```
+
+One build failure occurred and was fixed at the cause: `/status` is a client component and imported the
+formatters from `project-status.ts`, which pulls `node:child_process`; the pure formatters moved to
+`src/lib/dashboard/plain-english.ts`. One E2E assertion failed once because `CRITICAL` is now rendered as
+“Blocked”; the assertion was corrected and the suite passed on the next run. No gate failed twice.

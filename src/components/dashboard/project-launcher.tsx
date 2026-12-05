@@ -43,12 +43,6 @@ interface PlainResult {
   technical?: string;
 }
 
-interface ShellGuardStatusResponse {
-  installed?: boolean;
-  bashInstalled?: boolean;
-  error?: string;
-}
-
 const PROTECT_ACTION: ProjectActionName = "protect";
 
 const SECONDARY_ACTIONS: readonly ProjectActionName[] = [
@@ -185,9 +179,6 @@ export function ProjectLauncher() {
   const [steps, setSteps] = useState<ProjectActionStep[]>([]);
   const [result, setResult] = useState<PlainResult | null>(null);
   const [banner, setBanner] = useState<Banner | null>(null);
-  const [terminalGuard, setTerminalGuard] = useState<ShellGuardStatusResponse | null>(null);
-  const [terminalGuardBusy, setTerminalGuardBusy] = useState(false);
-  const [terminalGuardBanner, setTerminalGuardBanner] = useState<Banner | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -236,35 +227,6 @@ export function ProjectLauncher() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    void (async () => {
-      try {
-        const response = await fetch("/api/project/shell-guard", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "status" }),
-        });
-        const payload = (await response.json()) as ShellGuardStatusResponse;
-
-        if (!active) {
-          return;
-        }
-
-        setTerminalGuard(response.ok ? payload : { installed: false });
-      } catch {
-        if (active) {
-          setTerminalGuard({ installed: false });
-        }
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const chooseFolder = useCallback(async () => {
     if (busy !== null) {
       return;
@@ -303,45 +265,6 @@ export function ProjectLauncher() {
       setBanner({ tone: "block", message: "The dashboard could not open the folder picker." });
     }
   }, [busy]);
-
-  const turnOnTerminalGuard = useCallback(async () => {
-    if (terminalGuardBusy) {
-      return;
-    }
-
-    setTerminalGuardBusy(true);
-    setTerminalGuardBanner(null);
-
-    try {
-      const response = await fetch("/api/project/shell-guard", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "install" }),
-      });
-      const payload = (await response.json()) as ShellGuardStatusResponse;
-
-      if (!response.ok) {
-        setTerminalGuardBanner({
-          tone: "block",
-          message: payload.error ?? `Turning on auto-guard failed with HTTP ${response.status}.`,
-        });
-        return;
-      }
-
-      setTerminalGuard(payload);
-      setTerminalGuardBanner({
-        tone: "pass",
-        message: "Automatic terminal protection is on: future npm installs are checked for you.",
-      });
-    } catch {
-      setTerminalGuardBanner({
-        tone: "block",
-        message: "The dashboard could not turn on terminal protection.",
-      });
-    } finally {
-      setTerminalGuardBusy(false);
-    }
-  }, [terminalGuardBusy]);
 
   const run = useCallback(
     async (action: ProjectActionName) => {
@@ -522,43 +445,6 @@ export function ProjectLauncher() {
         <p className="text-xs leading-relaxed text-muted">
           Recommended: checks the real npm website. Uncheck only if you are offline.
         </p>
-
-        <section
-          aria-label="Automatic Terminal Protection (Hands-Free)"
-          className="flex min-w-0 flex-col gap-2 rounded-md border border-subtle bg-surface px-3 py-3"
-        >
-          <h3 className="text-sm font-semibold tracking-wide text-primary">
-            Automatic Terminal Protection (Hands-Free)
-          </h3>
-          <p className="text-xs leading-relaxed text-secondary">
-            {terminalGuard === null
-              ? "Checking whether terminal protection is on…"
-              : terminalGuard.installed === true
-                ? "Active — blocks bad npm installs automatically, right in your terminal."
-                : "Not turned on yet — turn it on once and every terminal on this PC is covered."}
-          </p>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                void turnOnTerminalGuard();
-              }}
-              disabled={terminalGuardBusy || busy !== null}
-              aria-busy={terminalGuardBusy}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              {terminalGuardBusy ? "Turning on…" : "Turn On Terminal Auto-Guard"}
-            </button>
-          </div>
-          {terminalGuardBanner !== null ? (
-            <p
-              role={terminalGuardBanner.tone === "block" ? "alert" : "status"}
-              className={`min-w-0 break-words rounded-md border px-3 py-2 text-sm leading-relaxed ${BANNER_CLASS[terminalGuardBanner.tone]}`}
-            >
-              {terminalGuardBanner.message}
-            </p>
-          ) : null}
-        </section>
 
         {selected === null ? (
           <p className="text-xs leading-relaxed text-warn">

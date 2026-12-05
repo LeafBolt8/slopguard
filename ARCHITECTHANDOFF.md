@@ -769,9 +769,11 @@ falls back to a fresh store on mismatch or corruption, never throwing at the CLI
 | `/` | Page (RSC) | Posture overview: latest supply-chain and secret scan summaries, blocked count, benchmark pass rate |
 | `/supply-chain` | Page (RSC) | Supply-chain inspector: per-package score, severity, signals, typosquat target |
 | `/secrets` | Page (RSC) | Redacted secret gatekeeper log: rule id, file, line, redacted preview only |
-| `/benchmark` | Page (client boundary for the runner) | Red-team benchmark runner and per-fixture results |
+| `/benchmark` | Page (client boundary for the runner) | Self-Test: red-team benchmark runner and per-drill results |
+| `/status` | Page (server read, client controls) | Project Status: terminal guard state and one protection card per local project |
 | `GET /api/audit` | Route Handler | Returns the current `AuditStore` as JSON, `Cache-Control: no-store` |
 | `POST /api/benchmark/run` | Route Handler | Runs the 60-fixture suite, persists a `BenchmarkSummary`, returns it |
+| `GET /api/project/status` | Route Handler | `getProjectsProtectionStatus()`: terminal guard plus per-project protection, `Cache-Control: no-store` |
 
 Both handlers are local-only: they serve loopback traffic from `slopguard ui`, validate the request
 origin, and never accept a filesystem path from the client. No authentication layer ships, because the
@@ -807,11 +809,11 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6.3 — Zero-Touch Auto-Guard (npm install shell interceptor, project `AGENTS.md` rule, package.json hook audit) |
+| Pass | 6.4 — Dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T07:20:00Z` (local `2026-12-05 23:20:00 MPST`) |
+| Completion timestamp | `2026-12-06T09:10:00Z` (local `2026-12-06 01:10:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
-| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Passes 6–6.2 and Pass 6.3 committed; working tree clean |
+| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Pass 6 `68d8bba`, 6.1 `e6f4132`, 6.2 `1dc7cdb`, 6.3 `22bfcaa`; Pass 6.4 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
 | Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
@@ -821,9 +823,22 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
 | Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 195 passing in 13 files |
-| E2E tests | 36 passing across `1440x900` and `375x812` on `127.0.0.1:3009` |
-| Port | `127.0.0.1:3009`, managed by Playwright, then torn down (`http=000`) |
+| Unit + security tests | 205 passing in 14 files |
+| E2E tests | 40 passing across `1440x900` and `375x812` on `127.0.0.1:3010` |
+| Port | `127.0.0.1:3010`, managed by Playwright, then torn down (`http=000`) |
+
+**Pass 6.4 gate evidence:**
+
+```
+npm test             → 205 passed (14 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/status and ƒ /status in the route table)
+npx playwright test  → 40 passed (17.1s) on http://127.0.0.1:3010
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3010 http=000
+```
 
 **Pass 6.3 gate evidence:**
 
@@ -1070,3 +1085,38 @@ Contracts worth preserving:
    slopsquatted dependency cannot be committed; `git commit --no-verify` stays the documented bypass.
 5. `AGENTS.md` keeps every existing note; only the marked block is written or refreshed.
 6. `3001`–`3008` stay retired; `3009` is the only dashboard port this pass opens, and Playwright owns it.
+
+---
+
+## Section J — Pass 6.4: Project Status Tab & Plain-English Telemetry
+
+The dashboard could already show what a scan found, but not whether the protections a user paid for with
+one click were still in place. Pass 6.4 adds a read-only inspector that answers that per folder, and rewrites
+the four existing tabs so the first thing on screen is everyday language, with every technical identifier
+one expansion away.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/project/project-status.ts` | `getProjectsProtectionStatus`; `hookStatus` (`UP_TO_DATE`/`OUTDATED`/`MISSING`/`NO_GIT`), `hasAgentGuard`, `lastScanAt`, `lastScanSummary`, `packageJsonChangedSinceScan`, `protectionLevel`, `statusHeadline`, `rerunAdvice` |
+| `src/lib/dashboard/plain-english.ts` | client-safe `formatProjectScanTime` (UTC, deterministic) and `describeProjectScan` |
+| `src/lib/api/project-handler.ts` + `src/app/api/project/status/route.ts` | `GET /api/project/status`, loopback only, `405` otherwise, `no-store`, no client-supplied root |
+| `src/app/status/page.tsx` + `src/components/dashboard/project-status-view.tsx` | terminal-guard card and one protection card per project, with 1-click Protect/Refresh |
+| `src/components/shell/PrimaryNav.tsx` | five plain-English tabs with `aria-current="page"` |
+| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3010` |
+
+Contracts worth preserving:
+
+1. `protectionLevel` is derived, never stored: `PROTECTED` requires an `UP_TO_DATE` hook, the `AGENTS.md`
+   block, and a scan that is not older than `package.json`; a folder with no hook, no `AGENTS.md` rule and no
+   scan is `UNPROTECTED`; everything else is `NEEDS_REFRESH` and must carry plain-English `reasons`.
+2. Plain English is additive. A signal code, weight, rule id, score, digest and threshold all still render;
+   the overview is simply no longer their home.
+3. `formatProjectScanTime` pins `timeZone: "UTC"` so the server render and the browser hydration produce the
+   same string; a locale-dependent formatter would hydrate differently on a non-UTC machine.
+4. `/status` is a client panel fed by a server read, so `router.refresh()` after Protect re-runs
+   `getProjectsProtectionStatus()` without a loading flash; the terminal-guard card keeps its own state.
+5. The pure formatters live in `src/lib/dashboard/plain-english.ts`: importing them from
+   `project-status.ts` drags `node:child_process` into the client bundle and fails the Turbopack build.
+6. The central audit store is consulted only for records whose id also exists in the project store, so a
+   mirror can corroborate a scan but can never attribute another project's scans to this one.
+7. `3001`–`3009` stay retired; `3010` is the only dashboard port this pass opens, and Playwright owns it.

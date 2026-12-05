@@ -64,6 +64,7 @@ export const DANGEROUS_LIFECYCLE_PATTERNS = [
 
 export const GIT_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 
+export const PACKAGE_MANIFEST_FILENAME = "package.json";
 export const PRE_COMMIT_HOOK_FILENAME = "pre-commit";
 export const HOOK_FILE_MODE = 0o755;
 export const SLOPGUARD_HOOK_MARKER = "SlopGuard pre-commit gatekeeper";

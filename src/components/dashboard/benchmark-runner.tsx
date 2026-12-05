@@ -18,8 +18,8 @@ interface RunResponse {
 
 type RunStatus = "idle" | "running" | "complete" | "failed";
 
-const RUNNING_LABEL = "Running fixtures…";
-const IDLE_LABEL = "Run benchmark";
+const RUNNING_LABEL = "Running self-test…";
+const IDLE_LABEL = "Run Self-Test";
 
 export function BenchmarkRunner({ initialSummary }: BenchmarkRunnerProps) {
   const router = useRouter();
@@ -61,9 +61,9 @@ export function BenchmarkRunner({ initialSummary }: BenchmarkRunnerProps) {
     <section className="min-w-0 rounded-lg border border-subtle bg-surface">
       <header className="flex min-w-0 flex-col gap-3 border-b border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold tracking-wide text-primary">Adversarial suite</h2>
-          <p className="mt-1 text-xs text-muted">
-            Runs the local corpus against the real detectors and persists the summary.
+          <h2 className="text-sm font-semibold tracking-wide text-primary">Run the self-test</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Attacks the real detectors with 60 offline drills and saves the result.
           </p>
         </div>
         <button
@@ -86,27 +86,27 @@ export function BenchmarkRunner({ initialSummary }: BenchmarkRunnerProps) {
 
         {summary === null ? (
           <p className="text-sm leading-relaxed text-secondary">
-            No benchmark run recorded yet. Start one and every fixture verdict appears here.
+            No self-test has run yet. Start one and every drill verdict appears here.
           </p>
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
             <dl className="grid min-w-0 grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div className="min-w-0">
-                <dt className="text-xs uppercase tracking-wider text-muted">Passed</dt>
+                <dt className="text-xs uppercase tracking-wider text-muted">Caught</dt>
                 <dd className="mt-1 font-mono text-xl tabular-nums text-pass">{summary.passed}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs uppercase tracking-wider text-muted">Failed</dt>
+                <dt className="text-xs uppercase tracking-wider text-muted">Missed</dt>
                 <dd className="mt-1 font-mono text-xl tabular-nums text-block">{summary.failed}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs uppercase tracking-wider text-muted">False negatives</dt>
+                <dt className="text-xs uppercase tracking-wider text-muted">Attacks slipped through</dt>
                 <dd className="mt-1 font-mono text-xl tabular-nums text-warn">
                   {summary.falseNegatives}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs uppercase tracking-wider text-muted">False positives</dt>
+                <dt className="text-xs uppercase tracking-wider text-muted">False alarms</dt>
                 <dd className="mt-1 font-mono text-xl tabular-nums text-warn">
                   {summary.falsePositives}
                 </dd>
@@ -114,7 +114,7 @@ export function BenchmarkRunner({ initialSummary }: BenchmarkRunnerProps) {
             </dl>
 
             <DataTable.Root label="Benchmark fixture verdicts">
-              <DataTable.Head columns={["Fixture", "Category", "Expected", "Actual", "Rules"]} />
+              <DataTable.Head columns={["Drill", "Category", "Expected", "Actual", "Rules"]} />
               <DataTable.Body>
                 {summary.results.map((result) => (
                   <DataTable.Row key={result.fixtureId}>

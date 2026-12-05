@@ -250,3 +250,52 @@ export interface RegistryPackageMetadata {
 export interface RegistryClient {
   fetchPackageMetadata(packageName: string): Promise<RegistryPackageMetadata>;
 }
+
+/** How a project's `pre-commit` hook compares with the current installer. */
+export type ProjectHookStatus = "UP_TO_DATE" | "OUTDATED" | "MISSING" | "NO_GIT";
+
+export type ProjectProtectionLevel = "PROTECTED" | "NEEDS_REFRESH" | "UNPROTECTED";
+
+/** Totals from the project's most recent recorded scans. */
+export interface ProjectScanSummary {
+  totalPackages: number;
+  blockedPackages: number;
+  highestScore: number;
+  secretFindings: number;
+}
+
+/** The plain-English answer to "do I need to run Protect My Project again?". */
+export interface ProjectRerunAdvice {
+  needed: boolean;
+  answer: string;
+  reasons: string[];
+}
+
+export interface ProjectProtectionStatus {
+  name: string;
+  path: string;
+  hasPackageJson: boolean;
+  hasGitRepo: boolean;
+  hookStatus: ProjectHookStatus;
+  hasAgentGuard: boolean;
+  lastScanAt: string | null;
+  lastScanSummary: ProjectScanSummary | null;
+  packageJsonChangedSinceScan: boolean;
+  protectionLevel: ProjectProtectionLevel;
+  statusHeadline: string;
+  rerunAdvice: ProjectRerunAdvice;
+}
+
+/** System-wide terminal guard, with each shell surfaced separately. */
+export interface SystemTerminalGuardStatus {
+  installed: boolean;
+  gitBashConfigured: boolean;
+  powerShellConfigured: boolean;
+  bashProfilePath: string;
+  powershellProfiles: { path: string; installed: boolean }[];
+}
+
+export interface ProjectsProtectionStatus {
+  shellGuard: SystemTerminalGuardStatus;
+  projects: ProjectProtectionStatus[];
+}
