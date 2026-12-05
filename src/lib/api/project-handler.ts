@@ -9,6 +9,11 @@
 
 import { isLoopbackRequest } from "@/lib/api/loopback";
 import {
+  getShellNpmGuardStatus,
+  installShellNpmGuard,
+  type ShellNpmGuardStatus,
+} from "@/lib/project/shell-guard";
+import {
   discoverLocalProjects,
   executeProjectAction,
   isProjectAction,
@@ -97,6 +102,61 @@ async function readJsonObjectBody(request: Request): Promise<JsonBody> {
   }
 
   return { ok: true, value: record };
+}
+
+export interface ShellGuardHandlerOptions {
+  status?: () => ShellNpmGuardStatus;
+  install?: () => ShellNpmGuardStatus;
+}
+
+/**
+ * `POST /api/project/shell-guard`: read or turn on the terminal auto-guard.
+ *
+ * The HTTP surface intentionally accepts no root: status and install always use
+ * the real home directory, and only unit tests inject an alternative.
+ */
+export async function handleProjectShellGuard(
+  request: Request,
+  options: ShellGuardHandlerOptions = {},
+): Promise<ProjectApiResult> {
+  if (request.method !== "POST") {
+    return refused(HTTP_METHOD_NOT_ALLOWED, "only POST is supported");
+  }
+
+  const forbidden = requireLoopback(request);
+
+  if (forbidden !== null) {
+    return forbidden;
+  }
+
+  const body = await readJsonObjectBody(request);
+
+  if (!body.ok) {
+    return body.result;
+  }
+
+  const action = body.value["action"];
+
+  if (action !== "status" && action !== "install") {
+    return refused(HTTP_BAD_REQUEST, "action must be status or install");
+  }
+
+  try {
+    if (action === "install") {
+      const install = options.install ?? (() => installShellNpmGuard());
+
+      return { status: HTTP_OK, body: { ...install() } };
+    }
+
+    const status = options.status ?? (() => getShellNpmGuardStatus());
+
+    return { status: HTTP_OK, body: { ...status() } };
+  } catch (error) {
+    return refused(
+      HTTP_INTERNAL_ERROR,
+      error instanceof Error ? error.message : "the terminal guard failed",
+    );
+  }
 }
 
 /** `GET /api/project/discover`: sibling projects with their guard status. */

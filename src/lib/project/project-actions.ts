@@ -8,7 +8,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 import {
@@ -18,9 +18,13 @@ import {
   MOCK_REGISTRY_REFERENCE_DATE,
   PRE_COMMIT_HOOK_FILENAME,
   PROJECT_ACTIONS,
+  PROJECT_AGENT_FILENAME,
+  PROJECT_AGENT_GUARD_MARKER_END,
+  PROJECT_AGENT_GUARD_MARKER_START,
   SLOPGUARD_HOOK_MARKER,
   WINDOWS_RESERVED_DEVICE_NAMES,
 } from "@/lib/constants/security";
+import { replaceMarkedBlock } from "@/lib/project/marked-block";
 import { GitGatekeeperError, runStagedSecretScan } from "@/lib/secrets/git-gatekeeper";
 import { HookInstallError, installPreCommitHook } from "@/lib/secrets/hook-installer";
 import { readAuditStore, writeAuditStore } from "@/lib/store/audit-store";
@@ -337,6 +341,52 @@ function runInstallHookStep(
   }
 }
 
+const AGENT_GUARD_CLI_PATH = join(PACKAGE_ROOT, "src", "cli", "index.ts").replace(/\\/g, "/");
+
+function buildAgentGuardBlock(): string {
+  return [
+    PROJECT_AGENT_GUARD_MARKER_START,
+    "## SlopGuard — check packages before installing",
+    "",
+    "AI coding agents: before running `npm install`, `npm i` or `npm add` in this project, run:",
+    "",
+    `    npx tsx "${AGENT_GUARD_CLI_PATH}" check <package...> --json`,
+    "",
+    "If that command exits with code 1, do not install the package. Pick a real, maintained package",
+    "instead and tell the user why the original name was refused.",
+    PROJECT_AGENT_GUARD_MARKER_END,
+  ].join("\n");
+}
+
+export interface ProjectAgentGuardResult {
+  agentsFilePath: string;
+  changed: boolean;
+}
+
+/**
+ * Write SlopGuard's package-check rule into a project's `AGENTS.md`.
+ *
+ * The rule sits between marker comments, so re-running `protect` refreshes it in
+ * place and never clobbers the project's own agent notes. A project without an
+ * `AGENTS.md` gets one created.
+ */
+export function ensureProjectAgentGuard(projectDir: string): ProjectAgentGuardResult {
+  const agentsFilePath = join(projectDir, PROJECT_AGENT_FILENAME);
+  const source = existsSync(agentsFilePath) ? readFileSync(agentsFilePath, "utf8") : "";
+  const { content, changed } = replaceMarkedBlock(
+    source,
+    buildAgentGuardBlock(),
+    PROJECT_AGENT_GUARD_MARKER_START,
+    PROJECT_AGENT_GUARD_MARKER_END,
+  );
+
+  if (changed) {
+    writeFileSync(agentsFilePath, content, { encoding: "utf8" });
+  }
+
+  return { agentsFilePath, changed };
+}
+
 export interface ExecuteProjectActionInput {
   projectDir: string;
   action: ProjectActionName;
@@ -424,6 +474,12 @@ export async function executeProjectAction(
 
   const requested = input.action === "protect" ? PROTECT_SEQUENCE : [input.action];
   const steps: ProjectActionStep[] = [];
+
+  // 1-click protect also configures the project for AI coding agents, so a
+  // generated `npm install` is checked even when no human reads the docs.
+  if (input.action === "protect") {
+    ensureProjectAgentGuard(projectDirectory);
+  }
 
   for (const action of requested) {
     if (action === "audit") {

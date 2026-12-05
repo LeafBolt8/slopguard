@@ -653,3 +653,57 @@ Observations worth carrying into any future pass:
 Final Git state after Pass 6.2: Passes 0–6.1 committed before it, Pass 6.2 committed last, `git status
 --short` empty. (The Pass 6.2 SHA is read from `git log`, not stored in this file: an amend rewrites its own
 hash.)
+
+---
+
+## 15. Pass 6.3 Execution Log — Zero-Touch Auto-Guard
+
+Objective: stop a risky `npm install` before npm runs it, write the same rule into a protected project's
+`AGENTS.md`, and audit a staged `package.json` from the existing pre-commit hook — with no Pass 0–6.2
+invariant weakened.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3007` all `http=000`; Passes 0–6.2
+committed before the first Pass 6.3 edit. `3008` was found serving a leftover `next start -p 3008` from an
+earlier pass (PID 21036, confirmed by its command line) and was stopped before teardown was re-checked.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Tests | `npm test` | 195/195 in 13 files |
+| Lint | `npm run lint` | exit 0, zero warnings |
+| Build | `npm run build` | exit 0, `ƒ /api/project/shell-guard` added to the route table |
+| E2E | `npx playwright test` | 36/36 in 14.7 s on `127.0.0.1:3009` |
+| Teardown | `curl` on `3001`–`3009` | `http=000` on all nine after stopping PID 21036 |
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Shell guard | `installShellNpmGuard` / `getShellNpmGuardStatus`; marker-bounded `npm()` interceptor in `.bashrc` and both PowerShell profiles |
+| Idempotency | `replaceMarkedBlock` refreshes the block in place, matching host line endings; a repeat install writes nothing |
+| Agent rule | `ensureProjectAgentGuard` writes the `AGENTS.md` block between `<!-- slopguard:start -->` / `<!-- slopguard:end -->`; `protect` runs it automatically |
+| Hook | `pre-commit` runs `scan-staged`, then `audit --manifest package.json` only when `package.json` is staged |
+| API | `POST /api/project/shell-guard` with `{ action: "status" \| "install" }`, loopback/JSON decisions, `no-store`, no client-supplied root |
+| UI | “Automatic Terminal Protection (Hands-Free)” card with a 1-click install and a plain-English status line |
+| Port | `DEFAULT_UI_PORT` `3009`; Playwright, `start-slopguard.bat`, CLI help and every unit/E2E origin follow |
+| Tests | 9 new unit tests (profiles, AGENTS.md, hook body, API decision table) and 1 new E2E case per viewport |
+
+Observations worth carrying into any future pass:
+
+1. `3009` is the dashboard port; the next pass uses `3010`, and `3001`–`3009` are retired.
+2. A shell *function* is the only interception point that runs before npm: the hook fires after the install,
+   and a wrapper binary would need PATH surgery. `command npm "$@"` is what avoids infinite recursion.
+3. `npm()` is defined in a subshell (`npm() ( … )`), so its helper variables never leak into the developer's
+   interactive environment, and stdin/stdout/stderr stay attached for npm's own prompts.
+4. Marker replacement must follow the host file's line endings, or a CRLF PowerShell profile would gain
+   mixed endings and a re-run would report a change it did not make.
+5. The HTTP handler deliberately accepts no root: a browser button must only ever write the real profiles.
+   The temporary home directory exists solely for unit tests.
+6. `git diff --cached --name-only | grep -qF 'package.json'` is the guard for the audit step — the audit is
+   skipped entirely when the commit touches no manifest, so ordinary commits stay fast.
+7. A port that answers after a pass may be a previous pass's orphan rather than this one: identify the PID
+   and its command line before stopping it, and never kill by name pattern.
+
+Final Git state after Pass 6.3: Passes 0–6.2 committed before it, Pass 6.3 committed last, `git status
+--short` empty. (The Pass 6.3 SHA is read from `git log`, not stored in this file: an amend rewrites its own
+hash.)

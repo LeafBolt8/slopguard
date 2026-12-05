@@ -68,6 +68,25 @@ export const PRE_COMMIT_HOOK_FILENAME = "pre-commit";
 export const HOOK_FILE_MODE = 0o755;
 export const SLOPGUARD_HOOK_MARKER = "SlopGuard pre-commit gatekeeper";
 
+/**
+ * System-wide shell interceptor for `npm install`. The block is wrapped in
+ * these marker comments in both the Git Bash and PowerShell profiles, so a
+ * re-run refreshes it in place and deleting it turns the guard off.
+ */
+export const SHELL_GUARD_MARKER_START = "# >>> slopguard-npm-guard >>>";
+export const SHELL_GUARD_MARKER_END = "# <<< slopguard-npm-guard <<<";
+export const BASH_PROFILE_FILENAME = ".bashrc";
+export const POWERSHELL_PROFILE_RELATIVE_PATHS = [
+  "Documents/PowerShell/Microsoft.PowerShell_profile.ps1",
+  "Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1",
+] as const;
+export const NPM_INSTALL_SUBCOMMANDS = ["install", "i", "add", "isntall"] as const;
+
+/** The AI-agent rule SlopGuard writes into a protected project's `AGENTS.md`. */
+export const PROJECT_AGENT_FILENAME = "AGENTS.md";
+export const PROJECT_AGENT_GUARD_MARKER_START = "<!-- slopguard:start -->";
+export const PROJECT_AGENT_GUARD_MARKER_END = "<!-- slopguard:end -->";
+
 /** Identifier names whose assigned literal is checked for high entropy (SG-SEC-010). */
 export const SENSITIVE_ASSIGNMENT_IDENTIFIERS = [
   "token",

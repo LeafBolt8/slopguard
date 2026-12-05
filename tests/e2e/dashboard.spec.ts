@@ -8,7 +8,7 @@ import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguar
 
 const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
 
-const LOCAL_ORIGIN = "http://127.0.0.1:3008";
+const LOCAL_ORIGIN = "http://127.0.0.1:3009";
 const XSS_IMAGE = '<img src=x onerror=alert(1)>';
 const XSS_SCRIPT = '"><script>alert(1)</script>';
 const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";
@@ -285,6 +285,36 @@ test("the Protect a Project panel renders with no console errors or overflow", a
     page.getByRole("button", { name: "Check for Leaked Passwords Only" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn On Auto-Guard Only" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+
+  expect(overflow).toBe(false);
+  expect(consoleErrors).toEqual([]);
+});
+
+test("the Terminal Auto-Guard control renders with no console errors or overflow", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => {
+    consoleErrors.push(error.message);
+  });
+
+  const response = await page.goto("/", { waitUntil: "load" });
+
+  expect(response?.ok()).toBe(true);
+  await expect(
+    page.getByRole("region", { name: "Automatic Terminal Protection (Hands-Free)" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn On Terminal Auto-Guard" })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,

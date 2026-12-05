@@ -54,15 +54,16 @@ afterEach(() => {
 });
 
 describe("installPreCommitHook", () => {
-  it("writes an executable POSIX hook that invokes scan-staged", () => {
+  it("writes an executable POSIX hook that gates secrets and a staged package.json", () => {
     const result = installPreCommitHook({ repoRoot });
     const script = readFileSync(result.hookPath, "utf8");
 
     expect(result.overwritten).toBe(false);
     expect(existsSync(result.hookPath)).toBe(true);
     expect(script.startsWith("#!/usr/bin/env sh\n")).toBe(true);
-    expect(script).toContain("scan-staged");
-    expect(script).toContain("npx --no-install tsx src/cli/index.ts scan-staged");
+    expect(script).toContain("slopguard_run scan-staged");
+    expect(script).toContain("git diff --cached --name-only");
+    expect(script).toContain("slopguard_run audit --manifest package.json");
     expect(script).toContain("git commit --no-verify");
     expect(script.endsWith("\n")).toBe(true);
     expect(script.includes("\r")).toBe(false);

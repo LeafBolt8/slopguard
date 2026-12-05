@@ -3,8 +3,8 @@
 Repository: `C:\Projects\slopguard`
 Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
-Document status: Pass 6 complete — 1-click launch and project onboarding. Authoritative for the whole
-roadmap and for handover.
+Document status: Pass 6.3 complete — zero-touch auto-guard for `npm install`. Authoritative for the
+whole roadmap and for handover.
 
 ---
 
@@ -807,11 +807,11 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6.2 — 64 MiB Packument Cap for Heavy Packages & Plain-English Step 3 Error Translation |
+| Pass | 6.3 — Zero-Touch Auto-Guard (npm install shell interceptor, project `AGENTS.md` rule, package.json hook audit) |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T06:15:00Z` (local `2026-12-05 22:15:00 MPST`) |
+| Completion timestamp | `2026-12-06T07:20:00Z` (local `2026-12-05 23:20:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
-| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f` and Pass 6 committed; working tree clean |
+| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Passes 6–6.2 and Pass 6.3 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
 | Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
@@ -821,20 +821,23 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
 | Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 186 passing in 12 files |
-| E2E tests | 34 passing across `1440x900` and `375x812` on `127.0.0.1:3008` |
-| Port | `127.0.0.1:3008`, managed by Playwright, then torn down (`http=000`) |
+| Unit + security tests | 195 passing in 13 files |
+| E2E tests | 36 passing across `1440x900` and `375x812` on `127.0.0.1:3009` |
+| Port | `127.0.0.1:3009`, managed by Playwright, then torn down (`http=000`) |
 
-**Pass 6.2 gate evidence:**
+**Pass 6.3 gate evidence:**
 
 ```
-npm test             → 186 passed (12 files)
+npm test             → 195 passed (13 files)
 npx tsc --noEmit     → TSC_EXIT=0
 npm run lint         → LINT_EXIT=0
-npm run build        → BUILD_EXIT=0
-npx playwright test  → 34 passed (14.2s) on http://127.0.0.1:3008
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3008 http=000
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard in the route table)
+npx playwright test  → 36 passed (14.7s) on http://127.0.0.1:3009
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
+3001–3009 http=000 (3008 was a leftover `next start -p 3008`, PID 21036, stopped)
 ```
+
+Prior passes' gate evidence remains in `STATUS.md` sections 4–11.
 
 **Pass 5 gate evidence:**
 
@@ -1033,3 +1036,37 @@ Contracts worth preserving:
 5. `3001`–`3007` stay retired; `3008` is the only dashboard port this pass opens, and Playwright owns it.
 
 Gate evidence for the pass lives in Section E and in `STATUS.md`.
+
+---
+
+## Section I — Pass 6.3: Zero-Touch Auto-Guard
+
+A pre-commit hook cannot stop `npm install`, because by then the install already ran. Pass 6.3 puts the
+same verdict in front of the install itself, and makes 1-click protect configure the two surfaces that
+neither a hook nor a human reliably covers: a coding agent's instructions and a dependency change.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/project/shell-guard.ts` | `installShellNpmGuard` / `getShellNpmGuardStatus`; marker-bounded `npm()` interceptor in `<home>/.bashrc` and both Windows PowerShell profiles |
+| `src/lib/project/marked-block.ts` | `replaceMarkedBlock`; refresh-in-place semantics shared by the shell guard and `AGENTS.md` |
+| `src/lib/project/project-actions.ts` | `ensureProjectAgentGuard` writes `<!-- slopguard:start -->` … `<!-- slopguard:end -->` into a project's `AGENTS.md`; `protect` calls it automatically |
+| `src/lib/secrets/hook-installer.ts` | the hook runs `scan-staged`, then `audit --manifest package.json` only when the index stages `package.json` |
+| `src/lib/api/project-handler.ts` + `src/app/api/project/shell-guard/route.ts` | `POST { action: "status" \| "install" }`, loopback/JSON decisions, `no-store` |
+| `src/components/dashboard/project-launcher.tsx` | "Automatic Terminal Protection (Hands-Free)" card with a 1-click install and a live status line |
+| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3009` |
+
+Contracts worth preserving:
+
+1. Interception is a shell *function*, not a wrapper binary: it inspects `$1`, ignores flags and local
+   `.`/`/` paths, calls the installed CLI with `check <pkgs> --json`, and only reaches `command npm "$@"`
+   after a non-blocking verdict. A blocked install returns `1` with
+   `[SlopGuard] Blocked risky package install` before npm touches the disk.
+2. Both profile blocks are byte-idempotent: the marker pair is replaced in place (line endings follow the
+   host file), so a second install writes no file at all.
+3. Nothing is evaluated: `PACKAGE_ROOT` is derived from this module's location and single-quoted for
+   POSIX, and the HTTP route accepts no root — status and install always use `os.homedir()`, while only
+   unit tests inject a temporary home.
+4. The hook keeps the absolute-toolchain-first strategy and adds a staged-`package.json` audit, so a
+   slopsquatted dependency cannot be committed; `git commit --no-verify` stays the documented bypass.
+5. `AGENTS.md` keeps every existing note; only the marked block is written or refreshed.
+6. `3001`–`3008` stay retired; `3009` is the only dashboard port this pass opens, and Playwright owns it.

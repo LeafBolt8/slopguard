@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 6.2 — COMPLETE (64 MiB packument cap for heavy packages, plain-English Step 3 error translation)**.
-Last completed pass: **Pass 6.2 — COMPLETE**.
+Current pass: **Pass 6.3 — COMPLETE (zero-touch npm install shell guard, project AGENTS.md rule, package.json hook audit)**.
+Last completed pass: **Pass 6.3 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -20,6 +20,7 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 | 6.1 | `127.0.0.1:3007` | Sequential plain-English vibe-coder onboarding, 16 MiB registry cap, central audit sync | `MAX_REGISTRY_RESPONSE_BYTES` `262_144` → `16_777_216`, `syncProjectAuditToCentral`, jargon-free `Step 1 → Step 2 → Step 3` launcher with a default-checked Live toggle, separate “Technical Security Telemetry (Advanced)” section on `/` | Live audits of real packuments no longer trip the cap, `protect` mirrors scans into central `GET /api/audit`, both sections render at both viewports, Live checkbox checked by default, zero inline hex |
 
 | 6.2 | `127.0.0.1:3008` | 64 MiB packument cap for heavy packages + plain-English Step 3 error translation | `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864`, pure `formatFriendlyActionError` shown in Step 3 with the raw detail underneath in muted text, `DEFAULT_UI_PORT` `3008` | A live audit of `next` no longer trips the cap, byte-limit and network errors read in plain English, 186 unit + 34 E2E green on 3008, zero inline hex |
+| 6.3 | `127.0.0.1:3009` | Zero-touch auto-guard: `npm install` shell interceptor, project `AGENTS.md` rule, package.json hook audit | Marker-bounded `npm()` guard in `.bashrc` + both PowerShell profiles, `ensureProjectAgentGuard` on 1-click protect, `pre-commit` audits a staged `package.json`, `/api/project/shell-guard`, `DEFAULT_UI_PORT` `3009` | Guard blocks a risky install before npm runs, repeat installs write no file, `AGENTS.md` notes survive, 195 unit + 36 E2E green on 3009, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -648,4 +649,40 @@ npm run lint         → LINT_EXIT=0
 npm run build        → BUILD_EXIT=0
 npx playwright test  → 34 passed (14.2s) on http://127.0.0.1:3008
 ZERO_INLINE_HEX_CONFIRMED · RUNTIME_REMOVED=yes · 3001–3008 http=000
+```
+
+### Pass 6.3 — COMPLETE
+
+Objective: stop a risky `npm install` before npm runs it, configure the protected project for AI coding
+agents, and audit a staged `package.json` — with no Pass 0–6.2 invariant weakened.
+
+Delivered:
+- `src/lib/project/shell-guard.ts`: `installShellNpmGuard` / `getShellNpmGuardStatus`. A marker-bounded
+  `npm()` function in `<home>/.bashrc` and both Windows PowerShell profiles intercepts
+  `install`/`i`/`add`/`isntall`, ignores flags and local `.`/`/` paths, runs `check <pkgs> --json`, and
+  returns `1` with `[SlopGuard] Blocked risky package install` before `command npm "$@"`.
+- `src/lib/project/marked-block.ts`: `replaceMarkedBlock` — refresh-in-place replacement that follows the
+  host file's line endings, shared by the profile blocks and `AGENTS.md`.
+- `src/lib/project/project-actions.ts`: `ensureProjectAgentGuard` writes the AI-agent rule between
+  `<!-- slopguard:start -->` and `<!-- slopguard:end -->`; `protect` calls it automatically.
+- `src/lib/secrets/hook-installer.ts`: `pre-commit` runs `scan-staged`, then also
+  `audit --manifest package.json` when the index stages `package.json`.
+- `src/lib/api/project-handler.ts` + `src/app/api/project/shell-guard/route.ts`: `POST { action }`, `403`
+  foreign origin, `415` non-JSON, `400` unknown action, `Cache-Control: no-store`.
+- `ProjectLauncher`: an "Automatic Terminal Protection (Hands-Free)" card with a 1-click install and a
+  plain-English status line; the Step 3 protect summary names the AGENTS.md rule and commit audit.
+- `DEFAULT_UI_PORT` `3009`; `start-slopguard.bat`, `playwright.config.ts`, CLI help and every unit/E2E
+  origin follow.
+
+Gate evidence:
+
+```text
+npm test             → 195 passed (13 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard in the route table)
+npx playwright test  → 36 passed (14.7s) on http://127.0.0.1:3009
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3009            → http=000 (3008 held a leftover `next start -p 3008`, PID 21036, stopped)
 ```
