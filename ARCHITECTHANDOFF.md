@@ -5,14 +5,14 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 7.5 complete — read-only Windows 11 environment spike. Pass 7 re-baselined the
-product spec, threat model, architecture lock, log rotation and pinned skill audit. Authoritative for
-the whole roadmap and for handover.
+Document status: Pass 8a complete — core contracts and security kernels. Pass 8a adds the shared
+`Finding`/`Incident`/manifest contracts, deterministic SARIF 2.1.0 export, the single-writer store under
+`%LOCALAPPDATA%\WonderGuard\`, and the sanitizer, path, limits, spawn, worker and session kernels. It
+changes no Module 1 behaviour: the guard is a passthrough unless the launcher sets a launch token.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
-commit `7cb30cf`. Pass 7 and Pass 7.5 change documentation, skills and archive only: no `package.json`,
-`src/`, `tests/`, `playwright.config.ts`, `next.config.*` or `benchmarks/baseline.json` edit. Pass 7.5
-measured the host without mutating it; the numbers and their consequences are Section H.
+commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8a. Passes 7 and
+7.5 changed documentation, skills and archive only. Host facts measured in Pass 7.5 stay in Section H.
 
 ---
 
@@ -113,9 +113,9 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
-**Pass status.** Pass 7.5 (`127.0.0.1:3013`) is `COMPLETE`; its measured values and architectural
-consequences are Section H. **Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is `LOCKED`
-and is the next pass.**
+**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is `COMPLETE`; its
+modules, gates and smoke evidence are Section I. **Pass 8b (`127.0.0.1:3015` — Unified `wonderguard` CLI,
+`.slopguard/` migration, `doctor`, install manifest) is `LOCKED` and is the next pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -538,13 +538,26 @@ Only these two assets are declared. Any additional asset requires an amendment t
 ```ts
 export type GuardModuleId = "slop" | "clip" | "host" | "mail" | "drop";
 
-/** The only five words a primary surface may use for state. */
+/**
+ * The only five words a primary surface may use for state.
+ *
+ * Implemented in Pass 8a as a snake_case id plus a frozen label map, so the
+ * wording lives in one place and a component cannot invent a sixth word:
+ *
+ *   watching_live    -> "Watching Live"     (heartbeat fresh)
+ *   ready_to_check   -> "Ready to Check"    (can run now, has not run)
+ *   action_needed    -> "Action Needed"     (finding awaits a decision)
+ *   needs_setup      -> "Needs Quick Setup" (one prerequisite missing)
+ *   not_checked_yet  -> "Not Checked Yet"   (no scan, or a stale scan)
+ */
 export type ModuleOperationalState =
-  | "Watching Live"    // watcher running, heartbeat fresh
-  | "Ready to Check"   // can run now, has not run
-  | "Action Needed"    // finding awaits a decision
-  | "Needs Quick Setup"// a prerequisite is missing
-  | "Not Checked Yet"; // no heartbeat / no scan / stale scan
+  | "watching_live"
+  | "ready_to_check"
+  | "action_needed"
+  | "needs_setup"
+  | "not_checked_yet";
+
+export const MODULE_STATE_LABELS: Readonly<Record<ModuleOperationalState, string>>;
 
 export interface ModuleStatus {
   module: GuardModuleId;
@@ -570,15 +583,22 @@ export interface Finding {
   ruleId: string;             // e.g. WG-CLIP-002, SG-SEC-003
   ruleName: string;           // plain English short name
   severity: FindingSeverity;
-  plainTitle: string;         // zero jargon, one sentence
-  plainDetail: string;        // zero jargon, what to do next
-  technicalDetail: string;    // shown only inside Technical details
+  title: string;              // zero jargon heading for the card
+  summary: string;            // zero jargon, one sentence: what was seen
+  recommendedAction: string;  // zero jargon: what to do next
+  technicalDetails: {         // rendered only inside Technical details
+    detail: string;
+    evidence: Record<string, string | number | boolean | null>; // never a raw secret
+    references?: readonly string[];
+  };
   subject: string;            // package name, file path, URL host, registry path
-  evidence: Record<string, string | number | boolean | null>; // no raw secrets, ever
   blocked: boolean;
   discoveredAt: string;       // ISO 8601, UTC
-  location: { file?: string; line?: number; registryPath?: string } | null;
+  location: { file?: string; line?: number; column?: number; url?: string; registryPath?: string } | null;
 }
+
+/* Pass 8a implements exactly this shape in `src/lib/core/contracts.ts`; the
+   plain fields and the technical drawer are separate by construction. */
 
 export interface Incident {
   id: string;
@@ -742,23 +762,24 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 7.5 — Read-Only Windows 11 Environment Spike |
+| Pass | 8a — Core Contracts & Security Kernels |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T08:53:15Z` (local `2026-12-06 16:53:15 +08:00`, the Pass 7.5 commit clock) |
+| Completion date | `2026-12-06` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (Pass 6.5) → `0138ab2` (Pass 7) → Pass 7.5 commit on `main`; both pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → Pass 8a commit on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
 | Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Module 1 tests | 208 Vitest passing in 15 files; untouched in Pass 7 and Pass 7.5 |
-| Port | `127.0.0.1:3013` reserved for Pass 7.5; no server started; `3001–3013` all `http=000` |
-| Next pass | **Pass 8a — Core Contracts & Security Kernels, `127.0.0.1:3014`, `LOCKED`** |
+| Tests | 304 Vitest passing in 19 files (208 Module 1 + 96 Pass 8a); 42 Playwright passing |
+| Port | `127.0.0.1:3014` smoke-tested in production mode, then torn down; `3001–3014` all `http=000` |
+| Next pass | **Pass 8b — Unified `wonderguard` CLI, migration, `doctor`, install manifest, `127.0.0.1:3015`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 7.5 gate evidence:** recorded in `STATUS.md` §5 and repeated verbatim in the Pass 7.5 execution
-log in `HANDOFF.md` §10. Pass 7 evidence remains in `STATUS.md` §4 and `HANDOFF.md` §9.
+**Pass 8a gate evidence:** recorded in `STATUS.md` §6 and repeated verbatim in the Pass 8a execution log
+in `HANDOFF.md` §11. Pass 7.5 evidence stays in `STATUS.md` §5 and `HANDOFF.md` §10; Pass 7 evidence in
+`STATUS.md` §4 and `HANDOFF.md` §9.
 
 ---
 
@@ -968,3 +989,93 @@ Two readings in that block are easy to misread and are therefore annotated here:
    figure is the floor, not the typical case.
 5. **Nothing was measured under elevation.** The product never asks for elevation, and the probe did not
    run elevated.
+
+---
+
+## Section I — Pass 8a: Core Contracts & Security Kernels
+
+Pass 8a builds the shared foundation every later module stands on. It adds no route, no page and no CLI
+verb: everything here is a kernel with tests, plus one proxy upgrade that is a passthrough unless a
+launcher supplies a token.
+
+### I.1 Modules
+
+| File | Responsibility | Test file |
+| --- | --- | --- |
+| `src/lib/core/contracts.ts` | `GuardModuleId`, `ALL_GUARD_MODULES`, `ModuleOperationalState`, frozen `MODULE_STATE_LABELS`, `MODULE_PLAIN_METADATA`, `Finding`, `Incident`, `InstallManifest(Entry)`, `RuntimeStateFile` | `tests/unit/core/contracts-sarif.test.ts` |
+| `src/lib/core/sarif.ts` | `findingsToSarif` — SARIF 2.1.0, rules deduplicated and sorted by id, level from severity, plain `summary` as `message.text`, fingerprints from the finding id | same |
+| `src/lib/core/store.ts` | `getWonderGuardHomeDir`, `getWonderGuardPaths`, `appendModuleEvent`, `readModuleEvents`, snapshot read/write, `atomicWriteJson` | `tests/unit/core/store.test.ts` |
+| `src/lib/core/terminal-sanitizer.ts` | `sanitizeTerminalText`, `safeWriteStdout`, `safeWriteStderr` | `tests/unit/core/security-kernels.test.ts` |
+| `src/lib/core/path-canonicalizer.ts` | `canonicalizeContainmentPath`, typed `PathContainmentError` | same |
+| `src/lib/core/resource-limits.ts` | frozen `RESOURCE_LIMITS`, `assertWithinByteLimit`, `truncateForRegex`, `utf8ByteLength` | same |
+| `src/lib/core/safe-spawn.ts` | `safeExecFile`, `scrubEnvironment`, `DANGEROUS_ENV_VARS` | same |
+| `src/lib/core/worker-runner.ts` | `runBoundedTask`, `WorkerTimeoutError`, `WorkerExitedError` | same |
+| `src/lib/core/session-guard.ts` | `evaluateSessionRequest`, `tokensMatch`, `buildSessionCookie`, locked cookie/param/header names | `tests/unit/core/session-guard.test.ts` |
+| `src/proxy.ts` | loopback `Host` guard, then the session decision: `302` + cookie on `?t=`, `403` otherwise, `/api/health` nonce route | `tests/unit/core/session-guard.test.ts` + the existing 42 Playwright cases |
+
+### I.2 Invariants These Kernels Now Enforce
+
+1. **No raw terminal write in new code.** `eslint.config.mjs` adds `no-restricted-syntax` over
+   `src/lib/core/**`, `src/lib/modules/**` and `src/cli/**`, with `src/lib/core/terminal-sanitizer.ts` as
+   the only exemption. Module 1's CLI was routed through `safeWriteStdout`/`safeWriteStderr` in this pass,
+   so the rule is green from day one rather than deferred.
+2. **Nothing that escapes a root is opened.** Traversal, absolute escapes, drive-relative paths, reserved
+   device names (`CON`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, with or without extensions), null bytes and
+   NTFS alternate data streams are refused before any file call; symlinked escapes are caught by
+   `realpathSync.native` on the longest existing ancestor.
+3. **Every child is shell-free and scrubbed.** `safeExecFile` passes an argument array with `shell: false`,
+   removes `NODE_OPTIONS`, `NODE_INSPECT`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `DYLD_INSERT_LIBRARIES` and
+   `ELECTRON_RUN_AS_NODE`, and bounds every call at 10 s / 2 MiB.
+4. **A hostile parser can be stopped.** `runBoundedTask` terminates its worker on timeout and rejects
+   with `WorkerTimeoutError`; nothing is left running.
+5. **One writer, append-only, atomically replaced.** `events/<module>.jsonl` is `O_APPEND`, rotates at
+   5 MiB before the crossing write and keeps exactly three archives; snapshots are written to a
+   PID+random temp file and renamed with the 10/25/60/150 ms Windows backoff, then removed if the rename
+   never succeeds.
+6. **A local web page cannot drive the dashboard.** With `WONDERGUARD_SESSION_TOKEN` set, `?t=` is
+   exchanged (constant-time comparison) for `wg_session` with `Path=/; HttpOnly; SameSite=Strict`, and
+   mutating requests must be `same-origin` or `none`. Without the variable, the guard is a passthrough and
+   Module 1 behaviour is byte-for-byte unchanged — which is why the 42 E2E cases still pass.
+
+### I.3 Measured Result
+
+```text
+npx tsc --noEmit   → exit 0
+npm run lint       → exit 0   (new no-restricted-syntax rule active)
+npx vitest run     → 19 files, 304 tests passed (208 Module 1 + 96 Pass 8a)
+npm run build      → exit 0   (ƒ Proxy (Middleware))
+npx playwright test→ 42 passed (16.8s)
+```
+
+Production smoke on `127.0.0.1:3014`: `/` = `200` and `/status` = `200` with no token configured; with
+`WONDERGUARD_SESSION_TOKEN` set, `/` = `403`, `/?t=<token>` = `302` with
+`set-cookie: wg_session=<token>; Path=/; HttpOnly; SameSite=Strict`, `location: /`, the cookie request =
+`200`, a wrong `?t=` = `403` and a forged cookie = `403`, and `/api/health` answers
+`{"ok":true,"nonce":""}` without a cookie.
+
+### I.4 Decisions and Deviations Recorded
+
+1. **Section D was corrected, not the code.** `Finding` now carries `title`, `summary`,
+   `recommendedAction` and a nested `technicalDetails { detail, evidence }`, and
+   `ModuleOperationalState` is a snake_case id with a frozen label map. D.1 and D.2 were amended to match
+   what shipped, because two conflicting contract documents is worse than one amended one.
+2. **8-bit CSI is stripped as a sequence, not as a lone byte.** `0x9B` starts a real CSI sequence, so
+   `0x9B 31 6D` disappears entirely instead of leaving `1m` on screen. A consequence, recorded honestly:
+   a stray `0x9B` immediately followed by a printable character consumes that character too.
+3. **The kernels take a loose environment map.** Next.js augments `NodeJS.ProcessEnv` so `NODE_ENV` is
+   required; the guards accept `Readonly<Record<string, string | undefined>>` instead, which is what they
+   actually read.
+4. **`fast-check@4.11.0` was added as a devDependency.** The property tests are the reason: the sanitizer
+   is fuzzed over arbitrary UTF-16 code units, not just hand-picked strings.
+5. **Module 1's CLI writes were refactored, not exempted.** Thirteen direct `process.stdout.write` /
+   `process.stderr.write` calls now go through the sanitizers. `safeWrite*` still calls the same stream, so
+   the CLI tests and the captured output are unchanged.
+
+### I.5 What Pass 8a Deliberately Does Not Do
+
+- No `wonderguard` command, no argument parser, no exit-code plumbing — that is Pass 8b.
+- No `doctor`, no `install-manifest.json` writer and no `.slopguard/` migration — Pass 8b.
+- No page, component or route change: the five state words exist as contracts, and Pass 9 renders them.
+- No E2E case for the token flow. It is covered by 21 unit cases over the pure decision function plus the
+  production curl smoke; a Playwright run with a token would need its own server boot, and Pass 8b owns
+  the launcher that sets that variable in the first place.

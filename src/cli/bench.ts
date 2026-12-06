@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
+import { safeWriteStderr } from "@/lib/core/terminal-sanitizer";
 import {
   buildBenchmarkReport,
   isDeterministicRunIdentical,
@@ -40,7 +41,7 @@ const BASELINE_PATH = join(process.cwd(), "benchmarks", "baseline.json");
 const README_PATH = join(process.cwd(), "README.md");
 
 function writeError(message: string): void {
-  process.stderr.write(`slopguard bench: ${message}\n`);
+  safeWriteStderr(`slopguard bench: ${message}\n`);
 }
 
 function writeJsonFile(path: string, contents: string): void {

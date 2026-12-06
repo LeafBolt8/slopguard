@@ -12,6 +12,7 @@
 import { parseArgs } from "node:util";
 
 import { AUDIT_SCHEMA_VERSION, EXIT_CODES, MOCK_REGISTRY_REFERENCE_DATE } from "@/lib/constants/security";
+import { safeWriteStderr, safeWriteStdout } from "@/lib/core/terminal-sanitizer";
 import { runStagedSecretScan } from "@/lib/secrets/git-gatekeeper";
 import { installPreCommitHook } from "@/lib/secrets/hook-installer";
 import {
@@ -71,7 +72,7 @@ const NO_SIGNALS = "-";
 const NO_FINDINGS = "No staged secrets or blocked files found.";
 
 function writeError(message: string): void {
-  process.stderr.write(`slopguard: ${message}\n`);
+  safeWriteStderr(`slopguard: ${message}\n`);
 }
 
 function renderTable(headers: readonly string[], rows: readonly (readonly string[])[]): string {
@@ -108,14 +109,14 @@ function emitSupplyChain(report: SupplyChainScanReport, json: boolean): void {
   }
 
   if (json) {
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    safeWriteStdout(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
 
   if (report.results.length === 0) {
-    process.stdout.write("No packages were scored.\n");
+    safeWriteStdout("No packages were scored.\n");
   } else {
-    process.stdout.write(`${formatSupplyChainTable(report)}\n`);
+    safeWriteStdout(`${formatSupplyChainTable(report)}\n`);
   }
 
   const { summary } = report;
@@ -147,12 +148,12 @@ function buildSecretReport(
 
 function emitSecretScan(report: SecretScanReport, json: boolean): void {
   if (json) {
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    safeWriteStdout(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
 
   if (report.findings.length === 0) {
-    process.stdout.write(`${NO_FINDINGS}\n`);
+    safeWriteStdout(`${NO_FINDINGS}\n`);
   } else {
     const rows = report.findings.map((finding) => [
       finding.ruleId,
@@ -161,11 +162,11 @@ function emitSecretScan(report: SecretScanReport, json: boolean): void {
       finding.preview,
     ]);
 
-    process.stdout.write(`${renderTable(["RULE", "FILE", "LINE", "PREVIEW"], rows)}\n`);
+    safeWriteStdout(`${renderTable(["RULE", "FILE", "LINE", "PREVIEW"], rows)}\n`);
   }
 
   for (const blockedFile of report.blockedFiles) {
-    process.stdout.write(`blocked file  ${blockedFile}\n`);
+    safeWriteStdout(`blocked file  ${blockedFile}\n`);
   }
 
   const { summary } = report;
@@ -249,7 +250,7 @@ function runInstallHook(force: boolean, hasExtraPositional: boolean): number {
 
   const result = installPreCommitHook({ force });
 
-  process.stdout.write(`${result.hookPath}\n`);
+  safeWriteStdout(`${result.hookPath}\n`);
 
   if (result.overwritten) {
     writeError(`replaced the existing hook at ${result.hookPath}`);
@@ -281,7 +282,7 @@ async function runUi(
 
   const handle = startUiServer({ port: resolved.port });
 
-  process.stdout.write(`SlopGuard UI on ${handle.url}\n`);
+  safeWriteStdout(`SlopGuard UI on ${handle.url}\n`);
 
   // Wait for the dashboard to answer before opening a browser on it, so the user
   // never sees a connection-refused flash on a cold start.
@@ -315,7 +316,7 @@ async function main(argv: readonly string[]): Promise<number> {
   });
 
   if (values.help === true) {
-    process.stdout.write(`${HELP_TEXT}\n`);
+    safeWriteStdout(`${HELP_TEXT}\n`);
     return EXIT_CODES.PASS;
   }
 

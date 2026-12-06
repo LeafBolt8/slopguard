@@ -7,9 +7,11 @@ This file holds the operating rules for whoever picks up the terminal next, plus
 Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff (Windows 11 Terminal
 Executor) runs commands, gates, UI audits where required, and document updates.
 
-Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The active window keeps Pass 6.4, Pass 6.5,
-Pass 7 and Pass 7.5; when Pass 8a completes, Pass 6.4 moves to the archive. Pass 7.5 is `COMPLETE` and
-**Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is the next `LOCKED` pass**.
+Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The active window keeps Passes 6.4, 6.5, 7, 7.5
+and 8a. Pass 6.4 stays one extra pass because Pass 8b's `.slopguard/` migration and `doctor` re-read the
+project-status contracts that log records; it rotates to the archive when 8b lands. Pass 8a is `COMPLETE`
+and **Pass 8b (`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install
+manifest) is the next `LOCKED` pass**.
 
 ---
 
@@ -71,6 +73,9 @@ Local storage rules:
 11. Never write to the user's real `$PROFILE`. Pass 7.5 measured both user profiles inside
     `OneDrive\Documents\WindowsPowerShell`, and neither exists yet; any profile test uses an injected
     `mkdtemp` home.
+12. Any test that touches the store sets `WONDERGUARD_HOME` to a fresh `mkdtemp` directory in
+    `beforeEach` and removes it in `afterEach`. The real `%LOCALAPPDATA%\WonderGuard\` is never written by
+    a test, and `getWonderGuardHomeDir()` honours the override before anything else.
 
 ## 3. Verified Skill Usage Matrix
 
@@ -419,3 +424,69 @@ Observations worth carrying into Pass 8a and 8b:
    `$TEMP` listing) is what makes the claim checkable.
 3. A `RemoteSigned` user policy plus `OneDrive`-hosted profile paths is the normal Windows 11 home
    configuration, not an edge case. Pass 8b's `doctor` treats it as the default case.
+
+## 11. Pass 8a Execution Log — Core Contracts & Security Kernels
+
+Objective: one shared foundation under `src/lib/core/` — contracts, SARIF, the single-writer store, and
+six security kernels — without changing a page, a route or a Module 1 behaviour.
+
+Guardrails held: no `tests/e2e/**`, `playwright.config.ts`, `next.config.ts`, `benchmarks/baseline.json`
+or `README.md` edit; no write to the real `%LOCALAPPDATA%\WonderGuard\`; every storage test sets
+`WONDERGUARD_HOME` to a `mkdtemp` directory and removes it in `afterEach`.
+
+TDD: the four test files under `tests/unit/core/` were written first and run before any kernel existed —
+`4 failed (4)`, `Tests  no tests`, all on `Cannot find module '@/lib/core/...'`. The kernels were then
+implemented, and the first green run carried three real failures, each fixed at the cause:
+
+1. `0x9B 31 6D` came out as `1m`-style residue because the 8-bit CSI form was stripped as a lone byte.
+   The sequence form is now stripped whole; the test was corrected to assert that, and a separate case
+   covers plain C1 bytes.
+2. A truncated `ESC [` case exposed a standard ambiguity (`ESC [ a` is a legal CSI ending in `a`). The
+   expectation was wrong, not the sanitizer; the test now asserts the prefix survives and no ESC remains.
+3. `isInsideBase` turned a drive-root base (`C:\`) into `c:\\` and refused every path under it. Fixed by
+   trimming the trailing separator and comparing against both the root and `root + \\`.
+
+Delivered (details and invariants in `ARCHITECTHANDOFF.md` Section I):
+
+| File | What it does |
+| --- | --- |
+| `contracts.ts` | module ids, frozen plain-English state labels, module metadata, `Finding`/`Incident`/manifest/runtime types |
+| `sarif.ts` | deterministic SARIF 2.1.0, rules deduplicated and sorted, plain summary as the message |
+| `store.ts` | `WONDERGUARD_HOME` override, append-only JSONL with 5 MiB rotation and 3 archives, atomic snapshots with 10/25/60/150 ms backoff |
+| `terminal-sanitizer.ts` | CSI/OSC/DCS/SOS/PM/APC + C1 + dangerous C0 stripping, `safeWriteStdout`/`safeWriteStderr` |
+| `path-canonicalizer.ts` | typed containment failures for traversal, device names, ADS colons, null bytes, symlink escapes |
+| `resource-limits.ts` | frozen caps and byte/regex helpers |
+| `safe-spawn.ts` | `shell: false`, env scrubbing, 10 s / 2 MiB bounds |
+| `worker-runner.ts` | `worker_thread` task with hard termination on timeout |
+| `session-guard.ts` | launch-token exchange, `wg_session` cookie, `Sec-Fetch-Site` mutation guard, passthrough when unset |
+| `src/proxy.ts` | loopback guard plus the session decision and the `/api/health` nonce route |
+
+Supporting changes: `fast-check@4.11.0` added as a devDependency for the property tests; the
+`no-restricted-syntax` rule added to `eslint.config.mjs`; Module 1's 13 direct stream writes routed through
+`safeWriteStdout`/`safeWriteStderr` so the rule starts green instead of shipping an exemption list.
+
+Gate evidence:
+
+```text
+npx tsc --noEmit   → exit 0
+npm run lint       → exit 0
+npx vitest run     → 19 files, 304 passed (208 Module 1 + 96 Pass 8a)
+npm run build      → exit 0 (ƒ Proxy (Middleware))
+npx playwright test→ 42 passed (16.8s)
+3014 smoke         → 200 /status 200; token mode 403, 302+cookie, 200 with cookie, 403 wrong token
+3001–3014          → http=000
+```
+
+Not verified: no Playwright case exercises the token flow, and the archive/email parsers that will consume
+`resource-limits` and `worker-runner` do not exist yet — those caps and the timeout runner are proven by
+unit and property tests only.
+
+Observations for Pass 8b:
+1. A test written before the implementation is worth its cost only if a failure is read, not silenced. All
+   three first-run failures here were real information; two were wrong expectations and one was a genuine
+   containment bug at the drive root.
+2. The `Finding` shape now has plain guidance and technical evidence in separate fields. Pass 8b's CLI
+   should print `summary` + `recommendedAction` and put `technicalDetails` behind `--json` or a drawer,
+   never inline.
+3. `evaluateSessionRequest` is a pure function over a `Request`. Any later middleware change should be
+   tested there, not through a browser boot.

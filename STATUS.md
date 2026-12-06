@@ -1,8 +1,9 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 7.5 — COMPLETE (Read-Only Windows 11 Environment Spike)**.
-Last completed pass: **Pass 7.5 — COMPLETE**.
-Next pass: **Pass 8a — Core Contracts & Security Kernels, `127.0.0.1:3014`, `LOCKED`**.
+Current pass: **Pass 8a — COMPLETE (Core Contracts & Security Kernels)**.
+Last completed pass: **Pass 8a — COMPLETE**.
+Next pass: **Pass 8b — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest,
+`127.0.0.1:3015`, `LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -30,8 +31,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 6.5 | 3011 | `/status` shell-guard state sync | `COMPLETE` |
 | 7 | 3012 | Re-baseline delta: PRD, threat model, roadmap lock, archive, skill audit | `COMPLETE` |
 | 7.5 | 3013 | Read-only Windows 11 environment spike | `COMPLETE` |
-| 8a | 3014 | Core contracts and security kernels | `LOCKED` — next |
-| 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `LOCKED` |
+| 8a | 3014 | Core contracts and security kernels | `COMPLETE` |
+| 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `LOCKED` — next |
 | 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `LOCKED` |
 | 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` |
 | 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` |
@@ -119,6 +120,30 @@ SAC enforcement explicitly unverified).
 Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.config.*`,
 `benchmarks/baseline.json`, `README.md`.
 
+### Pass 8a — Core Contracts & Security Kernels
+
+Delivered under `src/lib/core/` with 96 new tests in `tests/unit/core/`:
+
+| Kernel | Contract |
+| --- | --- |
+| `contracts.ts` | `ALL_GUARD_MODULES`, `ModuleOperationalState` (snake_case) + frozen `MODULE_STATE_LABELS` (`Watching Live`, `Ready to Check`, `Action Needed`, `Needs Quick Setup`, `Not Checked Yet`), `MODULE_PLAIN_METADATA`, `Finding` with `summary`/`recommendedAction`/`technicalDetails`, `Incident`, `InstallManifest`, `RuntimeStateFile` |
+| `sarif.ts` | `findingsToSarif` — SARIF 2.1.0, deduplicated rules sorted by id, severity→level, plain summary as the message, stable fingerprints |
+| `store.ts` | `WONDERGUARD_HOME` override → `%LOCALAPPDATA%\WonderGuard`; `events/<module>.jsonl` append-only, 5 MiB rotation, 3 archives; atomic snapshots with 10/25/60/150 ms EPERM/EBUSY/EACCES retry |
+| `terminal-sanitizer.ts` | CSI/OSC/DCS/SOS/PM/APC, C1 and dangerous C0 stripped; `\n`, `\r`, `\t` kept; `safeWriteStdout`/`safeWriteStderr` |
+| `path-canonicalizer.ts` | traversal, absolute escape, null byte, reserved device names and ADS colons refused with typed `PathContainmentError`; `realpathSync.native` ancestor check |
+| `resource-limits.ts` | frozen caps incl. `MAX_REGEX_INPUT_CHARS = 4096`, `assertWithinByteLimit`, `truncateForRegex` |
+| `safe-spawn.ts` | `shell: false` always, six injection env vars scrubbed, 10 s / 2 MiB bounds |
+| `worker-runner.ts` | `runBoundedTask` terminates on timeout, rejects `WorkerTimeoutError` |
+| `session-guard.ts` | `?t=` → `wg_session` cookie (`Path=/; HttpOnly; SameSite=Strict`) via constant-time compare, `Sec-Fetch-Site` mutation guard, passthrough when unset |
+| `src/proxy.ts` | loopback host, then the session decision; `/api/health` nonce route when a token is configured |
+
+Also delivered: `fast-check@4.11.0` as a devDependency, the `no-restricted-syntax` ESLint rule over
+`src/lib/core/**`, `src/lib/modules/**` and `src/cli/**`, and Module 1's 13 CLI stream writes routed through
+the sanitizers so that rule starts green.
+
+Not modified: `tests/e2e/**`, `playwright.config.ts`, `next.config.ts`, `benchmarks/baseline.json`,
+`README.md`. No page, component or route changed.
+
 ---
 
 ## 3. Pass Log
@@ -129,6 +154,7 @@ Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.co
 | 6.5 | 2026-12-06 | `COMPLETE` | 208 unit (15 files) + 42 E2E green on `3011`; red-first 3-case reproduction; `3001–3011 http=000` |
 | 7 | 2026-12-06 | `COMPLETE` | 79 skills mirrored with identical hashes; 0 hidden characters in executable code; Sections A–G present; zero placeholders; no `.tmp-*`; `3001–3012 http=000`; 208 Vitest still green |
 | 7.5 | 2026-12-06 | `COMPLETE` | `csc.exe` C# 5 compile exit 0 in `1018 ms`; SAC `0`; Defender left the probe binary intact; PS cold start median `1004 ms`; profiles OneDrive-redirected and absent; `CurrentUser RemoteSigned`; `PROBE_TEMP_CLEANED=YES`; Sections A–H; `3001–3013 http=000`; 208 Vitest green |
+| 8a | 2026-12-06 | `COMPLETE` | 304 Vitest (19 files: 208 Module 1 + 96 new) and 42 Playwright green; `tsc`/lint/build exit 0; 9 kernels + proxy session guard; 3014 smoke `200` / `302`+cookie / `403`; `3001–3014 http=000` |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -409,7 +435,67 @@ own app on a port this pass has no reason to open. The 42-case suite was last gr
 
 ---
 
-## 6. Where the Rest Lives
+## 6. Pass 8a Verification Evidence
+
+```text
+npx tsc --noEmit
+→ TSC_EXIT=0
+
+npm run lint
+→ LINT_EXIT=0        (no-restricted-syntax active for src/lib/core, src/lib/modules, src/cli)
+
+npx vitest run
+→ Test Files  19 passed (19)
+  Tests  304 passed (304)
+
+npm run build
+→ BUILD_EXIT=0
+  ƒ Proxy (Middleware)
+  Route (app): /, /api/audit, /api/benchmark/run, /api/project/*, /benchmark, /secrets, /status, /supply-chain
+
+npx playwright test
+→ 42 passed (16.8s)
+```
+
+Production smoke on `127.0.0.1:3014`, two phases, each server killed and the port re-checked:
+
+```text
+=== PHASE 1: production start, no launch token ===
+SERVER_READY=YES
+GET http://127.0.0.1:3014/ => 200
+GET /status => 200
+PHASE1_PORT_AFTER_KILL=000
+
+=== PHASE 2: production start with WONDERGUARD_SESSION_TOKEN ===
+SERVER_READY=YES
+GET / with no cookie => 403
+GET /api/health (no cookie) => {"ok":true,"nonce":""}
+GET /api/health?nonce=abc => {"ok":true,"nonce":"abc"}
+--- token exchange response ---
+HTTP/1.1 302 Found
+location: /
+set-cookie: wg_session=smoke-token-123; Path=/; HttpOnly; SameSite=Strict
+GET / with wg_session cookie => 200
+GET / with wrong ?t= => 403
+GET / with forged cookie => 403
+PHASE2_PORT_AFTER_KILL=000
+```
+
+Port teardown:
+
+```text
+3001=000 3002=000 3003=000 3004=000 3005=000 3006=000 3007=000
+3008=000 3009=000 3010=000 3011=000 3012=000 3013=000 3014=000
+```
+
+Not verified: the token flow has no Playwright case. It is covered by 21 unit cases on the decision
+function and the curl smoke above; a browser run with a token needs a server boot with the variable, which
+belongs to the Pass 8b launcher. The quarantine, archive and email parsers that will use
+`resource-limits` and `worker-runner` do not exist yet, so those caps are proven by unit tests only.
+
+---
+
+## 7. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |
