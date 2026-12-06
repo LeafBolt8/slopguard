@@ -1,120 +1,222 @@
-# SlopGuard — Product Requirements Document
+# Wonder Guard — Product Requirements Document
 
-Version: 1.0
+Version: 2.0 (Pass 7 re-baseline)
 Owner: Xavi (Lead Software Architect)
 Executor: Iniesta / Freebuff (Windows 11 Terminal Executor)
-Status: Pass 0 baseline. Scope locked through Pass 5.
+Status: Pass 7. Module 1 (`slop`) shipped through Pass 6.5. Modules 2–5 and the unified shell are locked
+through Pass 23 in `ARCHITECTHANDOFF.md` Section A.2.
 
 ---
 
 ## 1. Product Vision
 
-SlopGuard is a local-first security gate for AI-assisted development. It answers two questions before
-bad code reaches a branch: *does this dependency actually exist and can I trust its install path?* and
-*am I about to commit a credential?* It answers them from a CLI that runs offline, in under a fifth of
-a second, on a developer's own laptop — with no account, no server and no telemetry.
+**Wonder Guard** — named for Shedinja's Wonder Guard ability: only safe, verified actions pass. Threats
+are blocked deterministically on your PC, with zero cloud accounts and zero runtime LLMs.
 
-SlopGuard is aimed at the moment a generated `package.json` or a hastily staged `.env` gets committed.
-It is not a platform, not a SaaS product and not a dependency of anyone else's build. It is a seatbelt
-that a developer installs once and forgets until it stops them.
+Wonder Guard is a local-first safety net for a normal person using a Windows 11 PC, and for the
+developers who write the code that person runs. It watches the five places where trouble actually
+arrives:
+
+| Module | Plain name in the product | What it guards |
+| --- | --- | --- |
+| `slop` | Apps & Code | The packages an assistant or a person installs, and the rules a coding agent is given |
+| `clip` | Copy & Paste | Text copied from a web page, a chat, a terminal or a video tutorial |
+| `host` | PC & Startup | What starts with Windows, and what is listening on the network |
+| `drop` | Downloads & Files | Files that arrive from a browser, a chat or an archive |
+| `mail` | Email Checker | A saved `.eml` file: who really sent it, and whether its links and attachments are what they claim |
+
+It answers one question in everyday words — *is this safe to use, or does it need a look?* — and it
+answers it from local files on the user's own machine, in well under a second, with no account, no
+server and no telemetry.
 
 ## 2. Problem Statement
 
-**2.1 Slopsquatting.** Code assistants invent plausible package names. A model asked for a date helper
-produces `date-fns-utils` or `react-chart-kit-pro` — names that do not exist, or worse, names that a
-third party has already registered because the model's hallucination is predictable across thousands of
-users. The developer installs the real-looking package, its `postinstall` script runs with the
-developer's full user privileges, and the compromise happens before the first test run. Existing
-dependency scanners look for CVEs in packages that already exist; they have nothing to say about a
-package that should not exist at all.
+**2.1 The assistant is not a safety check.** Code assistants invent package names and paste commands
+they have not verified. A model asked for a date helper produces `date-fns-utils`; a helpful-looking
+web page asks the reader to "paste this into PowerShell to fix the error". The compromise happens
+before any test runs.
 
-**2.2 Staged secret leaks.** `.env` files, PEM keys and provider tokens get staged by habit: a
-`git add .` after a debugging session, a `.env.local` copied in for a demo. The leak is silent, the
-commit is local, and by the time CI notices, the history contains the credential. Revocation, not
-deletion, is the only real remediation. The gate has to fire *before* the commit object is written.
+**2.2 Advice arrives as text, and text lies.** Invisible characters, bidi overrides, ANSI escapes and
+lookalike domains let an attacker write one thing and have the machine read another. A human reviewing
+a copied command cannot see what is hidden in it.
 
-**2.3 Why the assistant cannot be the answer.** The same tool that generates the risky dependency is a
-poor judge of its own output. Detection must be deterministic, rule-based, inspectable and independent
-of any model, so its verdict is reproducible and its false positives can be argued with.
+**2.3 The machine drifts.** Something adds a startup entry, opens a port, or leaves a shortcut in
+`Downloads` with a payload after the icon. None of it looks like an "incident" on the day it happens.
 
-## 3. Target Personas
+**2.4 Security tools are written for security people.** A wall of acronyms trains the user to click
+through. A dashboard that says "Protected" when no heartbeat is running is worse than one that says
+"Not Checked Yet".
 
-**Persona A — InfoSec student / AI-assisted developer on Windows 11.** Runs an assistant daily, ships
-side projects, has been burned by or read about a supply-chain incident, and wants a tool that takes one
-command to install and never phones home. Cares about: zero signup, offline mode, a verdict in plain
-language, and a pre-commit hook that costs them nothing when everything is fine.
+**2.5 Why the answer must be deterministic.** The same tool that produces the risky action is a poor
+judge of its own output. Detection must be rule-based, inspectable and reproducible, so a verdict can be
+argued with and a false positive can be fixed by editing a rule, not by re-rolling a model.
 
-**Persona B — AppSec engineer / hiring manager.** Reviews other people's repositories and evaluates
-whether a candidate understands threat modeling in practice. Cares about: readable rule definitions,
-documented thresholds, a redaction path they can audit, a reproducible adversarial benchmark with pass
-rate and latency numbers, and evidence that the design resists the obvious attacks (command injection,
-SSRF, ReDoS, path traversal).
+## 3. Mandatory Zero-Jargon Product Standard
 
-## 4. Core Pillars and Acceptance Criteria
+This section is a requirement, not a style suggestion. A pass that ships jargon on a primary surface
+fails review.
 
-Each pillar is measured, not asserted. Criteria are checked by the pass named in brackets.
+### 3.1 Primary surfaces are written for a smart neighbour
 
-### Pillar 1 — Supply-chain and slopsquatting detection (Pass 2)
+Every primary screen, card, status badge, notification, button and error message uses warm, everyday
+language with **zero security jargon or acronyms**. That includes the words *hash*, *signature*,
+*CVE*, *SARIF*, *MFT*, *Authenticode*, *MOTW*, *DNS*, *TLS*, *entropy* and every three-letter acronym.
+If a sentence needs one of those words to be true, it belongs in a drawer.
 
-- `slopguard check left-pad` returns exit `0` and a `LOW` score from a live registry call.
-- `slopguard check reactt` (one transposition from `react`) reports `TYPOSQUAT_PROXIMITY` with
-  `levenshteinDistance = 1`, scores at least 35, and names `react` as the target.
-- A package name returning HTTP 404 reports `NON_EXISTENT_PACKAGE`, scores 95, resolves to `CRITICAL`,
-  and exits `1`.
-- A package whose `postinstall` contains `curl … | bash` reports `DANGEROUS_LIFECYCLE_SCRIPT`.
-- `slopguard check <pkg> --offline --json` produces byte-identical output across ten consecutive runs.
-- Scores are always within `[0, 100]`; no signal combination can escape the clamp.
+### 3.2 The six primary screens
 
-### Pillar 2 — Staged secret and `.env` gatekeeper (Pass 3)
-
-- Staging `.env` produces exit `1` naming the file, with no raw content echoed.
-- Staging `.env.example` produces exit `0`.
-- A staged file containing an AWS key id reports `SG-SEC-002` with a `4...4` redacted preview.
-- Every rule `SG-SEC-001`..`SG-SEC-010` has at least one positive fixture and one negative fixture.
-- No code path writes a raw secret to `stdout`, `stderr`, `audit.json` or a snapshot; a test asserts
-  the raw value is absent from serialized output.
-- `slopguard install-hook` writes an executable POSIX `.git/hooks/pre-commit` that blocks a real
-  commit attempt, and `--force` overwrites an existing hook.
-- A file with a 200 KB single line completes scanning without exceeding the line cap and without
-  stalling (bounded by `MAX_SCAN_LINE_LENGTH`).
-
-### Pillar 3 — Local audit dashboard (Pass 4)
-
-- `slopguard ui` binds only to `127.0.0.1:3004` and refuses `0.0.0.0`.
-- `/`, `/supply-chain`, `/secrets` and `/benchmark` render persisted data from `.slopguard/audit.json`.
-- The `/secrets` view never contains a raw secret; only redacted previews, rule ids, files and lines.
-- A package name containing `<script>alert(1)</script>` renders as text, not markup.
-- All colors originate from `theme.ts`; zero inline hex literals in `.tsx`.
-
-### Pillar 4 — Deterministic adversarial benchmark (Pass 5)
-
-- 60 fixtures under `tests/security/` run offline and complete in one command.
-- The suite reports per-fixture expected versus actual verdict, plus `passRatePct`,
-  `falseNegatives` and `falsePositives`.
-- Two consecutive runs produce identical verdicts, identical counts and identical fixture ordering.
-- `.slopguard/benchmark-report.json` is regenerated reproducibly and records p95 scan latency.
-- `README.md` documents architecture, CLI reference and measured benchmark metrics.
-
-## 5. Non-Functional Requirements
-
-| ID | Requirement | Target / constraint |
+| Screen | Route | The one question it answers |
 | --- | --- | --- |
-| NFR-1 | Zero cloud dependency | No cloud database, no hosted auth, no account, no signup. State lives in `.slopguard/audit.json` on disk. |
-| NFR-2 | Offline determinism | Every scanner accepts an injected `RegistryClient`. The full Vitest suite runs with zero live HTTP calls and produces identical results on repeat runs. |
-| NFR-3 | Scan latency | p95 offline scan latency `< 150 ms` for a single-package check and `< 500 ms` for a 30-dependency manifest, measured in Pass 5. |
-| NFR-4 | Secret custody | Zero raw secret storage. Findings persist rule id, path, line and redacted preview only; `redactSecret` is the only renderer of secret material. |
-| NFR-5 | Local-only surfaces | Dev servers and the dashboard bind strictly to `127.0.0.1`; ports `3001`–`3005` are allocated one pass at a time and torn down before the next. |
-| NFR-6 | Type safety | `strict: true`, `forceConsistentCasingInFileNames: true`, zero explicit `any`, ESLint `--max-warnings=0`. |
-| NFR-7 | Injection resistance | All `git` calls use argument arrays with `shell: false`; package names are validated before URL construction; file paths are confined to `repoRoot`. |
-| NFR-8 | ReDoS resistance | All scanners cap input at `MAX_SCAN_LINE_LENGTH = 4096` and use linear-time patterns only. |
-| NFR-9 | Storage bound | `supplyChainScans` and `secretScans` capped at `MAX_AUDIT_RECORDS = 500`, newest first; writes are atomic via same-directory rename. |
-| NFR-10 | Windows 11 first | Git Bash workflows, LF-normalized repository, lowercase `/public/**` paths, no symlink-dependent installs (skills installed with `--copy`). |
-| NFR-11 | Evidence-based completion | Each pass ends with pasted gate output in `STATUS.md`; a pass without reproducible evidence is not complete. |
+| Home | `/` | Is anything waiting for me right now? |
+| Apps & Code | `/apps` | Is this package, project or agent rule safe to use? |
+| Copy & Paste | `/paste` | Is the text I just copied trying to trick me? |
+| PC & Startup | `/pc` | Did anything new start with my PC or open a door? |
+| Downloads & Files | `/downloads` | Is this file what it claims to be? |
+| Email Checker | `/email` | Is this email really from who it says? |
 
-## 6. Explicit Non-Goals
+### 3.3 Truthful status words
+
+Only these five words describe state on a primary surface:
+
+| Status word | Means | Never means |
+| --- | --- | --- |
+| `Watching Live` | A watcher is running and its last heartbeat is fresh | "You are protected from everything" |
+| `Ready to Check` | The check exists and can be run now | "Already checked" |
+| `Action Needed` | A finding needs a decision from the user | "Your PC is infected" |
+| `Needs Quick Setup` | A prerequisite (a permission, a folder, an email file) is missing | "Broken" |
+| `Not Checked Yet` | No heartbeat, no scan, or the last scan is older than its window | "Protected" |
+
+The word `Protected` is forbidden as a status badge. A green light requires a live heartbeat plus a
+scan inside its freshness window, and even then the card says `Watching Live` and names what was
+checked. Stale data is shown as stale, never as success.
+
+### 3.4 Where technical detail lives
+
+Rule IDs (`WG-*`, `SG-SEC-*`), signal codes, weights, ports, digests, paths and CLI commands are
+available on every finding, inside an expandable **Technical details** drawer (`<details>`), never as
+the first thing on a card. The drawer is keyboard operable and needs no client JavaScript.
+
+### 3.5 Honest empty, honest error
+
+- Nothing scanned yet → `Not Checked Yet` with one button that starts the check.
+- A check failed → plain-English cause plus the exact raw error underneath in muted text.
+- A check is unavailable on this machine → `Needs Quick Setup` and the one missing thing, not a
+  disabled button with no explanation.
+
+## 4. Pillars and Acceptance Criteria
+
+Each pillar is measured, not asserted. Bracketed passes are where the gate lands in
+`ARCHITECTHANDOFF.md` Section A.2.
+
+### Pillar 1 — Apps & Code (`slop`, Passes 0–6.5 complete; Passes 22–23 extend)
+
+- `wonderguard check react` exits `0` with a `LOW` score from the live registry.
+- A one-transposition typo of a popular package reports `TYPOSQUAT_PROXIMITY`, scores at least 35 and
+  names the real package.
+- A registry `404` reports `NON_EXISTENT_PACKAGE`, scores 95, resolves to `CRITICAL` and exits `1`.
+- `--offline --json` is byte-identical across ten consecutive runs.
+- Staging `.env` blocks the commit; staging `.env.example` does not; no raw secret is ever persisted.
+- The one-click protect flow installs the commit hook, the terminal install guard and the project
+  agent rule, and reports each step in plain English.
+
+### Pillar 2 — Copy & Paste (`clip`, Passes 10–12)
+
+- Pasted text containing zero-width, bidi or Tag characters is reported with the exact characters
+  enumerated, not silently normalised away.
+- A ClickFix-style "paste this into PowerShell" block is flagged before the user runs it.
+- An OAuth URL with a device-code endpoint and a suspicious parameter is flagged; a plain login URL is
+  not.
+- Clipboard content is never executed, never written to disk and never rendered as markup.
+
+### Pillar 3 — PC & Startup (`host`, Passes 13–15)
+
+- A listener bound to `0.0.0.0` is classified differently from one bound to `127.0.0.1`.
+- After a baseline is accepted, a new `Run` value, Scheduled Task, Service or WMI subscription is
+  reported as drift with the exact location.
+- Every read is read-only; the module writes nothing outside `%LOCALAPPDATA%\WonderGuard\`.
+
+### Pillar 4 — Downloads & Files (`drop`, Passes 16–18)
+
+- A file whose magic bytes disagree with its extension is reported.
+- A ZIP whose central directory disagrees with its local headers, or which contains a path escaping
+  the extraction root, is reported.
+- A `.lnk` with whitespace padding and a trailing payload is reported.
+- Quarantine is opt-in, reversible, and recorded in `install-manifest.json`.
+
+### Pillar 5 — Email Checker (`mail`, Passes 19–21)
+
+- `Authentication-Results` is trusted only from the top-most receiving MTA; a header injected lower in
+  the chain is reported as untrusted, not obeyed.
+- DMARC alignment is computed against a pinned Public Suffix List.
+- A link whose visible text disagrees with its target is reported.
+- Attachments are piped through `drop.scanBuffer` in memory and never written to disk by the scanner.
+
+### Pillar 6 — One honest command centre (Pass 9, extended in Pass 22)
+
+- One `<nav>` top strip with the six screens; the active item carries `aria-current="page"`.
+- A persistent, collapsible left sub-view rail at `1440×900`; on narrow screens it becomes an
+  accessible modal drawer with a focus trap and `Esc` to close.
+- `Ctrl+K` opens a command palette that reaches every check by plain-English name.
+- `@axe-core/playwright` reports zero serious or critical violations; `forced-colors: active` keeps
+  every status distinguishable without colour.
+
+### Pillar 7 — Install, diagnose, remove (Passes 8a–8c)
+
+- `wonderguard doctor` reports each prerequisite as present, missing or broken, and exits `0` only when
+  everything a check needs is present.
+- `install-manifest.json` records every created file, registry value, profile block, hook and
+  quarantine move.
+- `wonderguard uninstall --dry-run` prints exactly what would be removed and changes nothing.
+
+## 5. Storage Model
+
+Split by ownership, never one global pile:
+
+| Location | Holds | Lifetime |
+| --- | --- | --- |
+| `%LOCALAPPDATA%\WonderGuard\` | Machine-wide module state: `findings.jsonl`, atomic snapshots, `install-manifest.json`, baselines, runtime state | Per user, survives repository changes |
+| `<repo>\.wonderguard\` | Per-repository `slop` state: scan history, project agent rule, hook facts | Per repository, committable only if the user chooses (ignored by default) |
+
+Rules: one writer per store; append-only JSONL for findings; snapshots replaced by atomic rename with
+Windows `EPERM`/`EBUSY` backoff; a partial trailing line is discarded on load; record caps are named
+constants, never inline literals.
+
+## 6. Native Launcher and Bridge
+
+| Binary | Language | Responsibility |
+| --- | --- | --- |
+| `WonderGuard.exe` | C# 5 (`csc.exe` v4.0.30319) | One instance per session (named Mutex); creates a Job Object with `KILL_ON_JOB_CLOSE`; picks an OS-assigned port; starts the local server as a child; waits for a nonce health check; opens the browser at `?t=<random>` |
+| `wg-helper.exe` | C# 5 (`csc.exe` v4.0.30319) | `WM_CLIPBOARDUPDATE` listener that respects password-manager exclusion flags; `FindFirstStreamW` for alternate streams and Mark-of-the-Web; `WinVerifyTrust` for signature facts; TCP/UDP socket table reads |
+
+C# 5 constraints are absolute: no `async`/`await`, no string interpolation, no null-conditional
+operators, no expression-bodied members, no `nameof`. Everything is compiled with
+`csc.exe` v4.0.30319, `-langversion:5`, `/platform:anycpu`, and no NuGet dependency.
+
+## 7. Non-Functional Requirements
+
+| ID | Requirement | Target |
+| --- | --- | --- |
+| NFR-1 | Zero cloud dependency | No account, no hosted database, no telemetry, no runtime LLM |
+| NFR-2 | Offline determinism | Every scanner accepts injected adapters; the suite runs with zero live HTTP |
+| NFR-3 | Latency | p95 `< 150 ms` for one package, `< 500 ms` for a 30-dependency manifest, `< 2 s` for one clipboard check |
+| NFR-4 | Secret custody | Redacted previews only; `redactSecret` is the only renderer |
+| NFR-5 | Local-only surfaces | Bind `127.0.0.1`; session token + `Sec-Fetch-Site` on mutations |
+| NFR-6 | Type safety | `strict`, `forceConsistentCasingInFileNames`, zero explicit `any`, ESLint zero warnings |
+| NFR-7 | Injection resistance | Argument arrays with `shell: false`; no interpolated shell; no client-supplied path |
+| NFR-8 | ReDoS resistance | `MAX_SCAN_LINE_LENGTH = 4096`, linear patterns only |
+| NFR-9 | Bounded storage | Named caps per store; atomic writes; append-only findings |
+| NFR-10 | Windows 11 first | Git Bash workflows, LF repo, lowercase `/public/**`, no symlink-dependent install |
+| NFR-11 | Evidence-based completion | Every pass pastes its gate output into `STATUS.md` |
+| NFR-12 | Plain English | Zero jargon on primary surfaces; technical detail in drawers |
+| NFR-13 | Reversibility | Every install action recorded; `uninstall --dry-run` is exact |
+
+## 8. Explicit Non-Goals
 
 - No hosted service, multi-tenant backend or user accounts.
 - No LLM call inside the detection path; verdicts are rule-based and reproducible.
-- No automatic remediation, auto-fix or credential rotation.
+- No sandbox, no runtime behaviour monitoring, no kernel component.
+- No automatic remediation, auto-fix or credential rotation; quarantine is opt-in and reversible.
+- No protection claim against malware already running at the same privilege — see `THREAT_MODEL.md`
+  Section 5.
+- No anti-tamper, no cloud reputation, no collective immunity.
 - No dependency on a specific AI coding tool.
-- No CI integration in Pass 0–5 beyond a locally installable git hook.

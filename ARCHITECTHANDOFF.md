@@ -1,45 +1,53 @@
-# SlopGuard — Architecture Handoff
+# Wonder Guard — Architecture Handoff
 
-Repository: `C:\Projects\slopguard`
+Repository: `C:\Projects\wonderguard` (`/c/Projects/wonderguard`)
 Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
-Document status: Pass 6.5 complete — `/status` shell-guard state sync. Authoritative for the
-whole roadmap and for handover.
+Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
+blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
+Document status: Pass 7 complete — re-baseline delta (product spec, threat model, architecture lock, log
+rotation, pinned skill audit). Authoritative for the whole roadmap and for handover.
+
+Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
+commit `7cb30cf`. Pass 7 changes documentation, skills and archive only: no `package.json`, `src/`,
+`tests/`, `playwright.config.ts`, `next.config.*` or `benchmarks/baseline.json` edit.
 
 ---
 
 ## Verified Skill Inventory (read this first)
 
-`ls -1 .agents/skills` on disk returns exactly **76** folders — the same 76 Xavi's Explorer screenshots
-show, with zero drift. This comma-separated list is the canonical set for every session; Section A.3
-holds the same names one per line, and A.4 maps each folder to the passes it governs.
+`ls -1 .agents/skills | wc -l` on disk returns exactly **79** folders after the Pass 7 delta install,
+and `.claude/skills/` mirrors all 79 with identical content hashes. This is the canonical set for every
+session; Section A.3 holds the same names one per line with a SHA-256 content manifest, and A.4 maps each
+folder to the passes it governs.
 
 ```
 agent-security-audit, ask-matt, audit-ai-design-slop, brainstorming, chief-of-staff, claude-handoff,
 code-review, code-review-security, codebase-design, diagnosing-bugs, diagnosing-superpowers,
 differential-review, dispatching-parallel-agents, domain-modeling, executing-plans,
-finishing-a-development-branch, frontend-design, git-guardrails-claude-code, grill-me, grill-with-docs,
-grilling, handoff, humanizer, implement, implement-spec, improve-codebase-architecture, loop-me,
-migrate-to-shoehorn, no-ai-design-slop, nodejs-cli-best-practices, playwright-best-practices,
-playwright-cli, pr, property-based-testing, prototype, receiving-code-review, requesting-code-review,
-research, retro, scaffold-exercises, secrets-detection-patterns, security-best-practices, security-review,
-security-threat-model, setup-matt-pocock-skills, setup-pre-commit, setup-ts-deep-modules, sharp-edges,
-skill-scanner, software-factory, stride-analysis-patterns, subagent-driven-development,
-systematic-debugging, tdd, teach, test-driven-development, to-questionnaire, to-spec, to-tickets, triage,
-using-git-worktrees, using-superpowers, vercel-composition-patterns, vercel-react-best-practices,
-verification-before-completion, wait-what, wayfinder, web-design-guidelines, webapp-testing, wizard,
-writing-beats, writing-for-agents, writing-fragments, writing-plans, writing-shape, writing-skills
+finishing-a-development-branch, fp-check, frontend-design, git-guardrails-claude-code, grill-me,
+grill-with-docs, grilling, handoff, humanizer, implement, implement-spec,
+improve-codebase-architecture, loop-me, migrate-to-shoehorn, no-ai-design-slop,
+nodejs-cli-best-practices, playwright-best-practices, playwright-cli, pr, property-based-testing,
+prototype, receiving-code-review, requesting-code-review, research, retro, scaffold-exercises,
+secrets-detection-patterns, security-best-practices, security-review, security-threat-model,
+setup-matt-pocock-skills, setup-pre-commit, setup-ts-deep-modules, sharp-edges, skill-scanner,
+software-factory, stride-analysis-patterns, subagent-driven-development, supply-chain-risk-auditor,
+systematic-debugging, tdd, teach, test-driven-development, to-questionnaire, to-spec, to-tickets,
+triage, using-git-worktrees, using-superpowers, variant-analysis, vercel-composition-patterns,
+vercel-react-best-practices, verification-before-completion, wait-what, wayfinder,
+web-design-guidelines, webapp-testing, wizard, writing-beats, writing-for-agents, writing-fragments,
+writing-plans, writing-shape, writing-skills
 ```
 
-Count check: 31 + 31 + 13 = 75 from the three screenshots plus `writing-skills` = 76, identical to
-`ls -1 .agents/skills | wc -l`. No folder on disk is missing from the screenshots and no screenshot
-folder is missing from disk.
+Count check: 76 carried from Pass 0 + `fp-check` + `supply-chain-risk-auditor` + `variant-analysis` = 79,
+identical to `ls -1 .agents/skills | wc -l`. No folder was removed, renamed or replaced.
 
 ---
 
-## Section A — Boot Instructions, Locked Roadmap & Verified Skill Inventory
+## Section A — Boot Instructions, Locked Roadmap & Pinned Skill Inventory
 
-### A.1 Xavi Cold-Start Boot Instructions
+### A.1 Cold-Start Boot Instructions
 
 Two roles drive this project and they never blur.
 
@@ -49,254 +57,275 @@ Two roles drive this project and they never blur.
 3. Verification gates — the literal commands whose output proves the pass is done.
 4. Handback — the files touched, the measured results and the open decisions.
 
-Xavi does not run terminal commands and does not author application code directly. Xavi reviews
-specs against invariants, rejects work that fails a gate, and locks the next pass.
+Xavi does not run terminal commands and does not author application code directly. Xavi reviews specs
+against invariants, rejects work that fails a gate, and locks the next pass.
 
-**Iniesta / Freebuff — Windows 11 Terminal Executor.** Executes the specification literally.
-Iniesta creates files, runs `npm`/`git`/`npx` commands, runs the Vitest and Playwright gates,
-performs the Playwright UI audit in Pass 4, records measured evidence verbatim, and updates
-`ARCHITECTHANDOFF.md`, `STATUS.md` and `HANDOFF.md` at the end of every pass.
+**Iniesta / Freebuff — Windows 11 Terminal Executor.** Executes the specification literally. Iniesta
+creates files, runs `npm`/`git`/`npx` commands, runs the Vitest and Playwright gates, performs the
+Playwright UI audit where a pass requires it, records measured evidence verbatim, and updates
+`ARCHITECTHANDOFF.md`, `STATUS.md` and `HANDOFF.md` at the end of every pass. Historical logs live in
+`PASS_ARCHIVE.md`; the active window keeps the last three passes only.
 
 **Cold-start sequence for any new session (run in this order):**
-1. Read `ARCHITECTHANDOFF.md` Section A–E, then `STATUS.md`, then `HANDOFF.md`.
-2. Confirm the working directory is `C:\Projects\slopguard` and that `.agents/skills/` contains the
-   inventory in A.3. Do not invent skill folder names.
+1. Read `ARCHITECTHANDOFF.md` Sections A–E, then `STATUS.md`, then `HANDOFF.md`, then `THREAT_MODEL.md`.
+2. Confirm the working directory is `C:\Projects\wonderguard` and that `.agents/skills/` contains the
+   79-folder inventory in A.3. Do not invent skill folder names.
 3. Read the current pass row in `STATUS.md` and open with a `Load skills:` first line naming only
    verified folders from A.3.
-4. Re-run the verification gates for the current pass before writing code. A pass that cannot
-   reproduce its own gates is not complete.
+4. Re-run the verification gates for the current pass before writing code. A pass that cannot reproduce
+   its own gates is not complete.
 5. Never begin a pass while the previous pass row is not `COMPLETE`.
 
-### A.2 Locked Pass 0 → Pass 5 Roadmap
+### A.2 Locked 26-Pass Rolling-Wave Roadmap
 
-Pass numbers, ports and deliverables below are locked. Scope may only be reduced by Xavi in writing.
+Pass numbers, ports and deliverables are locked. Scope may only be reduced by Xavi in writing. One pass
+per port, sequential and exclusive, torn down to `http=000` before the next begins.
 
-**Pass 0 (Current) — Documentation and Environment Foundation.**
-Repo bootstrap, Git LF configuration, PowerShell skill installation and self-audit, verified
-`.agents/skills/` inventory, threat model, schemas, and CLI contracts. Documentation only — no
-`package.json`, no Next.js scaffold, no `src/` application code.
+| Pass | Port | Theme | Locked deliverables |
+| --- | --- | --- | --- |
+| 0 | — | Foundation | Git repo, LF config, skill inventory, `.gitattributes`, four documents | 
+| 1 | 3001 | Scaffold and design foundation | Next.js 16 + React 19 + TS strict, Tailwind v4, Vitest, Playwright, ESLint, tokens, four routes |
+| 2 | 3002 | CLI supply-chain scanner | `check`, `audit`, `parseArgs`, injected `RegistryClient`, typosquat, lifecycle analyzer |
+| 3 | 3003 | Staged secret gatekeeper | `scan-staged`, `install-hook`, `SG-SEC-001`..`010`, entropy, `4...4` redaction |
+| 4 | 3004 | Local dashboard | `ui` on loopback, compound components, four routes over the audit store |
+| 5 | 3005 | Adversarial benchmark | 60 fixtures, reproducible report, portfolio README |
+| 6 | 3006 | 1-click launch and onboarding | `.bat` launcher, `ui --open`, discovery, folder picker, `protect` |
+| 6.1 | 3007 | Plain-English onboarding | 16 MiB cap, central audit sync, `Step 1 → 2 → 3` |
+| 6.2 | 3008 | Heavy packuments and friendly errors | 64 MiB cap, `formatFriendlyActionError` |
+| 6.3 | 3009 | Zero-touch auto-guard | shell `npm()` guard, `AGENTS.md` rule, staged-manifest audit |
+| 6.4 | 3010 | Project Status tab | `getProjectsProtectionStatus`, `/status`, plain-English revamp |
+| 6.5 | 3011 | `/status` guard-state sync | `toSystemTerminalGuardStatus`, prop adoption |
+| **7** | **3012** | **Re-baseline delta** | **Zero-jargon PRD, `THREAT_MODEL.md`, `PASS_ARCHIVE.md`, 26-pass roadmap lock, contracts, pinned skill audit — docs, skills and archive only** |
+| 7.5 | 3013 | Read-only Windows 11 environment spike | Measure PowerShell cold-start ms (with and without `-NoProfile`), `csc.exe` language version, Smart App Control `VerifiedAndReputablePolicyState`, Defender behaviour on a hidden launcher, `$PROFILE` paths and `ExecutionPolicy`. Read-only: no install, no service, no registry write |
+| 8a | 3014 | Core contracts and security kernels | `Finding` union + SARIF 2.1.0 mapper; `%LOCALAPPDATA%\WonderGuard\` single-writer append-only JSONL + atomic snapshot store with `EPERM`/`EBUSY` backoff; `TerminalSanitizer` + ESLint rule; `PathCanonicalizer`; `ResourceLimits`; `SafeSystemSpawn`; `worker_thread` timeout runner; per-launch `?t=` session cookie + `Sec-Fetch-Site` guard |
+| 8b | 3015 | Unified CLI | `wonderguard` with exit `0` clean / `1` findings / `2` usage / `3` internal; idempotent copy-verify `.slopguard/` → `.wonderguard/` migration; `slopguard` stderr deprecation shim for one release; `wonderguard doctor`; `%LOCALAPPDATA%\WonderGuard\install-manifest.json`; `wonderguard uninstall --dry-run` |
+| 8c | 3016 | Native launchers (C# 5) | `WonderGuard.exe`: Job Object `KILL_ON_JOB_CLOSE`, named Mutex, OS-assigned port, nonce health check, browser open at `?t=<random>`. `wg-helper.exe`: `WM_CLIPBOARDUPDATE` listener respecting password-manager exclusion flags, `FindFirstStreamW` ADS/MOTW, `WinVerifyTrust`, TCP/UDP socket table |
+| 9 | 3017 | Command centre | `<nav>` top strip with `aria-current="page"`; persistent collapsible left sub-view rail at `1440×900` and accessible modal drawer on narrow screens; `Ctrl+K` palette; `@axe-core/playwright`; `forced-colors: active` |
+| 10–12 | 3018–3020 | Module 2 `clip` (Copy & Paste) | Unicode/bidi/Tag (`U+E0000`–`U+E007F`)/ANSI/ClickFix/obfuscated-PowerShell normaliser; WHATWG OAuth URL inspector; CLI `scan-text` (stdin), `inspect-url`, `watch`; HMAC-keyed in-memory dedupe; zero-jargon UI; E2E |
+| 13–15 | 3021–3023 | Module 3 `host` (PC & Startup) | TCP/UDP listener auditor; Windows persistence baseline and drift (Startup, `Run`/`RunOnce`, `Wow6432Node`, Policies, Winlogon, IFEO, HKCU COM, Services, WMI subscriptions, Scheduled Tasks, `netsh` portproxy, cached Authenticode); CLI `ports`, `baseline`, `check`, `accept`; zero-jargon UI; E2E |
+| 16–18 | 3024–3026 | Module 4 `drop` (Downloads & Files) | Built before `mail`; pure `scanBuffer(bytes, nameHint)`; multi-format polyglot magic-byte validator; ZIP central-directory vs local-header mismatch, Zip-Slip, ADS, bomb caps; `.lnk` whitespace-padding and trailing-payload parser; `.url`/`.library-ms`/`.iso`/`.vhd(x)` and MOTW provenance; CLI `scan`, `watch-downloads`, opt-in reversible quarantine; runtime-generated temp fixtures; zero-jargon UI; E2E |
+| 19–21 | 3027–3029 | Module 5 `mail` (Email Checker) | RFC 2047/2231 MIME parser; top-MTA `Authentication-Results` trust boundary; pinned Public Suffix List DMARC org-domain alignment; UTS #39 confusable URL and redirect unwrapper; HTML mismatch checks; attachments piped through `drop.scanBuffer`; CLI `inspect <file.eml>`; zero-jargon UI workbench; E2E |
+| 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
+| 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
-**Pass 1 (`127.0.0.1:3001`) — Repository Scaffold and Design Foundation.**
-Repository scaffold with `npm` locked. Next.js 16 + React 19 + TypeScript with `strict: true`,
-`forceConsistentCasingInFileNames: true` and zero `any`. Tailwind CSS v4. Vitest configured with
-`exclude: [".agents/**", ".claude/**"]`. Playwright installed and configured. ESLint run with
-`--max-warnings=0`. Theme tokens in `src/lib/constants/theme.ts`, security constants in
-`src/lib/constants/security.ts`, core types in `src/types/slopguard.ts`, atomic `.slopguard/audit.json`
-store in `src/lib/store/audit-store.ts`, and a baseline App Router shell serving `/`, `/supply-chain`,
-`/secrets`, `/benchmark`.
+**Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
+kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
+passes — engine and CLI, then UI, then E2E and hardening — in the order `clip` → `host` → `drop` →
+`mail`, because `mail` depends on `drop.scanBuffer`. Wave 3 (Passes 22–23) is correlation, CI and
+delivery. No wave starts before the previous wave's gates are green.
 
-**Pass 2 (`127.0.0.1:3002`) — CLI Supply-Chain and Slopsquatting Scanner.**
-`slopguard check <pkg...>` and `slopguard audit`, argument parsing via `node:util` `parseArgs`, clean
-`stdout`/`stderr` separation, injectable `RegistryClient` (live npm registry adapter with strict URL
-and package-name validation, plus a deterministic offline mock adapter), Levenshtein typosquat
-detector against `TOP_NPM_CORPUS`, ReDoS-safe lifecycle script analyzer, and `.slopguard/audit.json`
-persistence.
+### A.3 Pinned `.agents/skills/` Inventory and SHA-256 Manifest
 
-**Pass 3 (`127.0.0.1:3003`) — Staged Git Secret and `.env` Gatekeeper.**
-`slopguard scan-staged` and `slopguard install-hook`. Inspects `git diff --cached` and staged
-filenames with injection-safe `execFileSync('git', [...], { shell: false })`. Regex rules
-`SG-SEC-001`..`SG-SEC-010` with input length caps, Shannon entropy detection, mandatory `4...4`
-redaction, and POSIX `.git/hooks/pre-commit` installation.
+Captured from the Windows 11 host in Pass 7 after the delta install. 79 entries, sort order, with a
+deterministic content hash per skill folder.
 
-**Pass 4 (`127.0.0.1:3004`) — Local Audit and Red-Team Benchmark Dashboard.**
-`slopguard ui` bound strictly to `127.0.0.1`. React 19 compound components for Posture Overview
-(`/`), Supply-Chain Inspector (`/supply-chain`), Redacted Secret Gatekeeper Log (`/secrets`) and
-Red-Team Benchmark Runner (`/benchmark`). All untrusted npm metadata is escaped at render time.
-
-**Pass 5 (`127.0.0.1:3005`) — Adversarial Benchmark Suite and Portfolio Delivery.**
-60-fixture deterministic adversarial benchmark suite in `tests/security/`, reproducible benchmark
-report generator writing `.slopguard/benchmark-report.json`, and a portfolio-grade `README.md` with
-architecture diagrams, CLI reference and benchmark metrics.
-
-### A.3 Verified `.agents/skills/` Inventory
-
-Captured from `ls -1 .agents/skills` on the Windows 11 host after all installs completed.
-76 entries, verbatim and in sort order:
+**Manifest recipe (reproducible, read-only).** For each skill folder, list every regular file, sort by
+POSIX-style relative path, form the line `"<relpath>\0<sha256(file bytes)>"`, join with `\n`, and take
+the SHA-256 of that UTF-8 string. No timestamps, no absolute paths, no directory entries, so the digest
+is machine-independent. Symlinks are counted and refused as findings; the tree currently has none. The
+hashes below were computed against the LF-normalized working tree, which is the form the repository
+commits (`.gitattributes`: `text eol=lf`), so a fresh clone reproduces them byte for byte.
 
 ```
-agent-security-audit
-ask-matt
-audit-ai-design-slop
-brainstorming
-chief-of-staff
-claude-handoff
-code-review
-code-review-security
-codebase-design
-diagnosing-bugs
-diagnosing-superpowers
-differential-review
-dispatching-parallel-agents
-domain-modeling
-executing-plans
-finishing-a-development-branch
-frontend-design
-git-guardrails-claude-code
-grill-me
-grill-with-docs
-grilling
-handoff
-humanizer
-implement
-implement-spec
-improve-codebase-architecture
-loop-me
-migrate-to-shoehorn
-no-ai-design-slop
-nodejs-cli-best-practices
-playwright-best-practices
-playwright-cli
-pr
-property-based-testing
-prototype
-receiving-code-review
-requesting-code-review
-research
-retro
-scaffold-exercises
-secrets-detection-patterns
-security-best-practices
-security-review
-security-threat-model
-setup-matt-pocock-skills
-setup-pre-commit
-setup-ts-deep-modules
-sharp-edges
-skill-scanner
-software-factory
-stride-analysis-patterns
-subagent-driven-development
-systematic-debugging
-tdd
-teach
-test-driven-development
-to-questionnaire
-to-spec
-to-tickets
-triage
-using-git-worktrees
-using-superpowers
-vercel-composition-patterns
-vercel-react-best-practices
-verification-before-completion
-wait-what
-wayfinder
-web-design-guidelines
-webapp-testing
-wizard
-writing-beats
-writing-for-agents
-writing-fragments
-writing-plans
-writing-shape
-writing-skills
+agent-security-audit|ab0b31be21b9d44ede53e4d3b8744fffec1ce3cd13446e0989c857abf51e4a98
+ask-matt|336b2e924c0e61f4fbc01a6c08054c65abc3ed1ec533eb3e996b844f8a23b899
+audit-ai-design-slop|1b28734c01b1aeb55674b7bc7c53f0a76b3c693ff0f8089a6a0aa706f81ece81
+brainstorming|2dd4c5abe0d2583771635451e52e01fb66a8d91b00c3f3c08e0f289704cd4678
+chief-of-staff|1de14394d15b5a367bba380734012372285f66871308fd9d3f4d126e157aa87e
+claude-handoff|f1fe2a6d639244980d7bbf5883f4c71e04070f6b9b038b98adc091b7af1bdc44
+code-review|47a84373b879c43fe5183978551852f16c49fe64bc3e47354df42fb4b97cb2ac
+code-review-security|1484d12537996dadc4b8df448c4760eef7d5b3e049e47c976f35829f84a9ccbf
+codebase-design|8469674d18cca2f7988d65d6e4116017e773c0b55d557fbcd84eedaa665d4d3d
+diagnosing-bugs|913fc4debe0d43e0e23523e6254cf58e76d1ad3fc46e3815c30cf7576e26fab7
+diagnosing-superpowers|ef95d7671ce5c9abcefd737897a3c0a365d26cecca4155825f079fd012798b26
+differential-review|18d4b3a71d6d140dbfe0042ba50d5b75ee2552a13a18ea71616549f029dd53cd
+dispatching-parallel-agents|24c720b5624ce789560ec9fe227eff9baaeebb7745646cf2f7df29565c23e141
+domain-modeling|429ec79a0a14eab696875ecb5d37cc0ab55a39d38082b5ab799e9763c24e0268
+executing-plans|3ecf4604da91d9e48b5d348fedbbfe17ed2607dd5354491b4dc8864bc756c127
+finishing-a-development-branch|addffe21c64918eda1925f02022774c3e1df7db5377be75c291802227768c5cf
+fp-check|178079252075e1c3174dc88105e0e98a647ae6cc451402c9390e0e98616eaaf3
+frontend-design|96282f8df2b4be7387ea0edfe37ae31ae089d6971dc1af3c6d1bdc5ae9ca96d8
+git-guardrails-claude-code|e950bec374ac906110997453a7efcad03b8d8ad8e6079565bff82fb57332a525
+grill-me|5a54e89fb21af31be6bec483725d81cce4fe1a81af069c8478a5f90f73420098
+grill-with-docs|1e874307dc93d583ba8c6168ac7483d8251cedf609f6c6c31cd39226a4f644dc
+grilling|40228e56cff0b928f4ed21299f6e37d8428704b35f4e234239571226938a8f6f
+handoff|3656d2e753a1448f4274e5681874de6e9e07397ff75334d1ab6e9622d7b75c25
+humanizer|7b4b41427e08147568637a12f7d8ee05ca88503240c52473fbafb7a92f47bc3f
+implement|1700f94a5ab4a9d682430a20c67613538d7c5d44bc9493b9a3d7459695bd74ec
+implement-spec|9e35be0ebbee53fbdfa52847904b3fb4e4d6293a29e0226100d260831e83a907
+improve-codebase-architecture|e97771656d42aca55d805407f31dd3def66897a5f83b9b4ee2444b64d682f06d
+loop-me|fdbe57a4b47467d1a61e1d9fea295921b7561c6640fad3fe063c9559e9b99f46
+migrate-to-shoehorn|168d1da54601aba523069734759bd09ab3b9f1df8f9326e4d54a31b080f422f0
+no-ai-design-slop|3788ca726094231b41f48990b4dd915d8170a6dbb9f07e614b0e91c5d182d6e3
+nodejs-cli-best-practices|f35722cb3827f2a76ffa153235c32b1a7d1d4df0537c36c99e0a8f8f32d341d2
+playwright-best-practices|5f4822a0df3a9acd6150e164a3a53876621b373d3745b35fbc9e84a7804b718d
+playwright-cli|08fc95552f185f7107ad6999090cf48a409cd1f4aa28afcf2d5b120cc456e9f8
+pr|936c3c055a2bf2029f136b280a272c00ca2d53391875695b422091bd402596c2
+property-based-testing|a6ded59d52ac551f903d86bd92f23c2a779e0e4c6c45dab3cb7686e5ebb82f45
+prototype|fb30401666ed4eedd0bcc39417c1f20fb500bdd88aacb4c1bfda3387f713d063
+receiving-code-review|9e67888034ed1c6d60fdaf72212785b985c577d29def0337ec729fae2739f9c2
+requesting-code-review|589b5cfa761559e2d4cc4db03f7af0fe5047a769d78792943522e5d93ddb4cf8
+research|a34dff371d603679eda7ceb2bbed95a5ee844f07232e5540ec62f4a2c2ac0bbc
+retro|e2fb391b208973f933b6612175568762c2fb67a27134c8ad0cd86a8a1fcd9957
+scaffold-exercises|e5ac2379d94b1357a0a7b84381ceddaf6a5ba682cc4e72ad4d081eb35330ff95
+secrets-detection-patterns|962dbf1e67679e2fd421506130ecfd492b5d05a59bfeb0afa7378507c24094e4
+security-best-practices|19fb7cc50d3d0f5af7b049b2b974bb42dc40ca329fced4f31131bda2e5726c61
+security-review|56d74950c9bc66e92757f662e0c1e618cc60935701a613f2e0a580bcc47c197a
+security-threat-model|fdeb7a94a888c97b8771dde816466a920771386f17474b6e3292c3157896ea4c
+setup-matt-pocock-skills|31a2c3ad5c0b05fc3ffe1cde32e5f15427220259f1e76839345b80f3c91896d7
+setup-pre-commit|a5f3562ae6275ac163da30d0f86312102d4eac3767337811c7d2dedb910fbc24
+setup-ts-deep-modules|03ac009c5b3d11a07636ba515c207611252fcb6e13398fba418771e9b127adea
+sharp-edges|c8440f903fa27d893a75b3774cdf9e75fc0165e738ecdca17534509119aeb30c
+skill-scanner|e0ade48d6789e3a5490fe66537121fa0cead306bd2a0d0b68a3643842df7803a
+software-factory|1f26fda31deaf89e8ebc78d57f0dceb90cc834994cd6239af1e7bb77b40cf131
+stride-analysis-patterns|3bd94459dc146e14921d3e132abb7d9ba99aaf5ace7c57e3041c15aa96ce74f9
+subagent-driven-development|32f3ff0f246d06a4afa656ddbe47e85198a86fb01522344b2d208b74ce680d02
+supply-chain-risk-auditor|d618093c858aab562386e7c777115b6d3efd9d72a1d2c560882bee8ff4e5e4dc
+systematic-debugging|c27bb46bd431868cf000d12bbfdb1169985e1bb33d0b8a0036b965b554d7f2d4
+tdd|8edc76d7ddb57ca9623658633f48cc21ed3ad03861d44db2352bdde5bb978cf1
+teach|677a7100c56345ef99344d9332f1b41ab57fa7f331364c06acf00503f389c1b1
+test-driven-development|7737cde5b79ff554a83a5b8dd9a87c6250b268219c3aaf8f050669caba68e8a4
+to-questionnaire|9099db645bc67fe17ce2e944633ecde9798c9c14ec4a0492128302dfdea85eba
+to-spec|204f324b4540a619fcb11fb15e5104f8dff74ac6e2af15b327a0090c67cc307f
+to-tickets|a5e015ba28cce9c81754579fc180efe22e91d0950f5a8bb937a0d6652f90f8a5
+triage|ec1f6d7067c4e91fdb7def45b5de40b07e7548d0b990d45c3ea380553ebcf648
+using-git-worktrees|90cf9bff0b647fbb8571a2933c61304218fd29e52e00784c6043ddac3d4ba43f
+using-superpowers|49d8246467e384c73243ddc22698cbc00ce94755221c4a8ced1f4fb3129bf6f3
+variant-analysis|d655a5f0c8c7f43ba5765ab8caf1f11233c7e2917f83b6cc792fdbbc7e014076
+vercel-composition-patterns|27d77a9e3f8d2692c56d7cd203aa98683c2d0f2078ed6fe76f05b1d4e2578b19
+vercel-react-best-practices|bd5a376ce7cce6d60310f6cb3c9546e3960bbc21a0ccb84699c7ca3a2067f2aa
+verification-before-completion|d814ecc4d6a11c2f0a28611421ba30f003732973845bb2eeef835f727b372539
+wait-what|fad5781451f9f991b6fe3c202bcd639168bd2deb7309e10ce2bb0bc6042ba517
+wayfinder|e9804c01b79a90a52df5fe5df29a5ca76e070fa2885eaf32033882664f7615ad
+web-design-guidelines|f7473226af15e058cd8ef20049dcbcdaa19123f87e5674f73ee4f4d9276c6005
+webapp-testing|0ef87a4ea876c9664f31328aa0ca14fb608de20ec8d65a968bbb6235e06f29c5
+wizard|283ce395fa5bc09bfb212f7b24db8b22c1d5e20a2653577ca0ae336828e4e59f
+writing-beats|c4d62dbdddfa3cb3b1de5d651eba89e12979fc407da9634db652c9bcf16f979b
+writing-for-agents|c1a787576e36ce05de9d18b6b3f1fbefcea290e556104656013350c5dbe139a9
+writing-fragments|d243aa5994d89ac5236a224f68ad679a2483a3dfc1451ffe8f9438198f903648
+writing-plans|710874df8470dd2b8c06ec32bcbd6138cb465d096cd548cb125a22c5f58f2212
+writing-shape|da65dad25c4fa7037486095d4b917fbef4b18a97fe7cd70a545065cd39139db9
+writing-skills|de6565ba87541adf69bd8ecab27c18bacd195daf33f6298cb78d754090b7de73
 ```
 
-`.claude/skills/` holds the same 76 folders; `--copy` installed into both directories, so no
-post-install reconciliation copy was required.
+**Supply-chain audit result (Pass 7, read-only Node inspection).**
 
-**Screenshot reconciliation (Pass 2 pre-flight).** `.agents/skills/` was compared folder-by-folder
-against Xavi's three Explorer screenshots of `C:\Projects\slopguard\.agents\skills`. Screenshot 1 =
-31 folders (`agent-security-audit` … `playwright-best-practices`), screenshot 2 = 31 folders
-(`playwright-cli` … `using-superpowers`), screenshot 3 = 13 folders (`vercel-composition-patterns` …
-`writing-shape`). That is 75 visible folders, plus `writing-skills` present on disk, for **76 total** —
-exactly what `ls -1 .agents/skills` returns. Reconciliation result: **no additions, no removals, no
-renames**.
+| Check | Result |
+| --- | --- |
+| Trees scanned | `.agents/skills` and `.claude/skills` |
+| Skill folders | 79 in each tree |
+| Files hashed | 515 in each tree |
+| Symlinks | 0 |
+| Mirror comparison | `onlyAgents=[]`, `onlyClaude=[]`, `differing=[]`, `MIRROR_IDENTICAL=YES` |
+| Hidden/bidi/tag characters | 8 hits, 4 unique sites, all in reference Markdown — never in executable code |
+| Executable scripts in `.agents/skills` | 27 (`.sh`, `.ps1`, `.psm1`, `.bat`, `.cmd`, `.js`, `.cjs`, `.mjs`, `.py`) |
+| Pipe-to-shell / exfil patterns in executable scripts | none |
+| `static-analysis` | requested, but no such skill exists upstream in `trailofbits/skills` (the repo exposes it as a plugin/workflow, not a skill folder); the CLI selected 3 of 4 names and printed `Selected 3 skills: variant-analysis, supply-chain-risk-auditor, fp-check` |
 
-Source of each group: `obra/superpowers` (15), `mattpocock/skills` (39), `vercel-labs/agent-skills`
-(3 selected), `anthropics/skills` (2 selected), `microsoft/playwright-cli` (1), `currents-dev/playwright-best-practices-skill`
-(1), `blader/humanizer` (1), `mengto/skills` (2 anti-slop), `trailofbits/skills` (3 selected),
-`openai/skills` (2 selected), `getsentry/skills` (2 selected), `lirantal/nodejs-cli-apps-best-practices` (1),
-`wshobson/agents` (1), `redhatproductsecurity/prodsec-skills` (1), `owasp/secure-agent-playbook` (2).
+The 4 unique hidden-character sites are documentation, not payloads, and are recorded here so a later
+audit does not rediscover them as a surprise:
 
-Two requested names do not exist upstream and were therefore not installed: `insecure-defaults`
-(absent from `trailofbits/skills`; its list returns no such skill) and any repo-level skill inside
-`microsoft/playwright-cli` other than `playwright-cli` and `dev` (only `playwright-cli` was installed).
+1. `sharp-edges/references/lang-swift.md:96` — a family emoji (`👨‍👩‍👧‍👦`) built from U+200D joiners inside
+   a Swift string-literal example.
+2. `skill-scanner/references/prompt-injection-patterns.md:72` — the sentence that *documents* the
+   zero-width-space evasion technique, containing one U+200B as the example.
+
+Both are the same class of false positive as the Pass 0 pipe-to-shell hit: a security reference that
+quotes an attack. No skill script writes to a shell profile, reads a credential, or fetches and executes
+remote content.
+
+**Delta install (Pass 7).** `npx --yes skills add trailofbits/skills -y --copy -s fp-check
+static-analysis supply-chain-risk-auditor variant-analysis` with `DISABLE_TELEMETRY=1` at project scope;
+verified folder names on disk are `fp-check`, `supply-chain-risk-auditor`, `variant-analysis`.
 
 ### A.4 Skill Usage Matrix
 
-Every verified folder mapped to the passes where it governs the work. `0–5` means all passes.
+Every verified folder mapped to the passes where it governs the work. `7–23` means the whole remaining
+roadmap.
 
 | Skill folder | Applies to |
 | --- | --- |
-| agent-security-audit | 0, 4 |
-| ask-matt | 0 |
-| audit-ai-design-slop | 1, 4 |
-| brainstorming | 0, 1, 4 |
-| chief-of-staff | 0–5 |
-| claude-handoff | 0 |
-| code-review | 2, 3, 4, 5 |
-| code-review-security | 2, 3, 4 |
-| codebase-design | 1 |
-| diagnosing-bugs | 1–5 |
-| diagnosing-superpowers | 0, 5 |
-| differential-review | 2, 3, 5 |
-| dispatching-parallel-agents | 2–5 |
-| domain-modeling | 1 |
-| executing-plans | 1–5 |
-| finishing-a-development-branch | 5 |
-| frontend-design | 1, 4 |
-| git-guardrails-claude-code | 3 |
-| grill-me | 0 |
-| grill-with-docs | 0, 1 |
-| grilling | 0 |
-| handoff | 0–5 |
-| humanizer | 5 |
-| implement | 1–5 |
-| implement-spec | 1–5 |
-| improve-codebase-architecture | 1, 4 |
-| loop-me | 0 |
-| migrate-to-shoehorn | 2 |
-| no-ai-design-slop | 1, 4 |
-| nodejs-cli-best-practices | 2, 3 |
-| playwright-best-practices | 4, 5 |
-| playwright-cli | 4, 5 |
-| pr | 5 |
-| property-based-testing | 2, 3, 5 |
-| prototype | 1, 4 |
-| receiving-code-review | 2–5 |
-| requesting-code-review | 2–5 |
-| research | 0–4 |
-| retro | 5 |
+| agent-security-audit | 8a, 22 |
+| ask-matt | 7 |
+| audit-ai-design-slop | 9, 12, 15, 18, 21 |
+| brainstorming | 7, 9 |
+| chief-of-staff | 7–23 |
+| claude-handoff | 7 |
+| code-review | 8a–23 |
+| code-review-security | 8a, 8c, 12, 15, 18, 21 |
+| codebase-design | 8a |
+| diagnosing-bugs | 8a–23 |
+| diagnosing-superpowers | 7, 23 |
+| differential-review | 8a–23 |
+| dispatching-parallel-agents | 8a–23 |
+| domain-modeling | 8a |
+| executing-plans | 8a–23 |
+| finishing-a-development-branch | 23 |
+| fp-check | 8a, 12, 15, 18, 21 |
+| frontend-design | 9–21 |
+| git-guardrails-claude-code | 8b, 8c |
+| grill-me | 7 |
+| grill-with-docs | 7, 8a |
+| grilling | 7 |
+| handoff | 7–23 |
+| humanizer | 23 |
+| implement | 8a–23 |
+| implement-spec | 8a–23 |
+| improve-codebase-architecture | 8a, 9 |
+| loop-me | 7 |
+| migrate-to-shoehorn | 8b |
+| no-ai-design-slop | 9–21 |
+| nodejs-cli-best-practices | 8a, 8b, 10–21 |
+| playwright-best-practices | 9–23 |
+| playwright-cli | 9–23 |
+| pr | 23 |
+| property-based-testing | 8a, 10–21, 23 |
+| prototype | 8a, 9 |
+| receiving-code-review | 8a–23 |
+| requesting-code-review | 8a–23 |
+| research | 7–9 |
+| retro | 23 |
 | scaffold-exercises | not scheduled |
-| secrets-detection-patterns | 3 |
-| security-best-practices | 1, 2, 3, 4 |
-| security-review | 2, 3, 5 |
-| security-threat-model | 0, 2, 3 |
-| setup-matt-pocock-skills | 0 |
-| setup-pre-commit | 3 |
-| setup-ts-deep-modules | 1 |
-| sharp-edges | 2, 3 |
-| skill-scanner | 0 |
-| software-factory | 0 |
-| stride-analysis-patterns | 0, 2, 3 |
-| subagent-driven-development | 2–5 |
-| systematic-debugging | 1–5 |
-| tdd | 1–5 |
-| teach | 5 |
-| test-driven-development | 1–5 |
-| to-questionnaire | 0 |
-| to-spec | 0, 1 |
-| to-tickets | 0, 1 |
-| triage | 0 |
-| using-git-worktrees | 1 |
-| using-superpowers | 0–5 |
-| vercel-composition-patterns | 1, 4 |
-| vercel-react-best-practices | 1, 4 |
-| verification-before-completion | 0–5 |
-| wait-what | 0–5 |
-| wayfinder | 0 |
-| web-design-guidelines | 1, 4 |
-| webapp-testing | 4, 5 |
-| wizard | 0, 3 |
-| writing-beats | 5 |
-| writing-for-agents | 0, 5 |
-| writing-fragments | 5 |
-| writing-plans | 0, 1 |
-| writing-shape | 5 |
-| writing-skills | 0 |
+| secrets-detection-patterns | 8a, 8b, 10–12 |
+| security-best-practices | 7–23 |
+| security-review | 8a–23 |
+| security-threat-model | 7, 8a, 22 |
+| setup-matt-pocock-skills | 7 |
+| setup-pre-commit | 8b |
+| setup-ts-deep-modules | 8a |
+| sharp-edges | 8a, 8c, 12, 15, 18 |
+| skill-scanner | 7, 8b, 22 |
+| software-factory | 7 |
+| stride-analysis-patterns | 7, 8a, 22 |
+| subagent-driven-development | 8a–23 |
+| supply-chain-risk-auditor | 8b, 23 |
+| systematic-debugging | 8a–23 |
+| tdd | 8a–23 |
+| teach | 23 |
+| test-driven-development | 8a–23 |
+| to-questionnaire | 7 |
+| to-spec | 7, 8a |
+| to-tickets | 7, 8a |
+| triage | 7 |
+| using-git-worktrees | 8a |
+| using-superpowers | 7–23 |
+| variant-analysis | 8a, 8c, 22 |
+| vercel-composition-patterns | 9 |
+| vercel-react-best-practices | 9–21 |
+| verification-before-completion | 7–23 |
+| wait-what | 7–23 |
+| wayfinder | 7 |
+| web-design-guidelines | 9–21 |
+| webapp-testing | 9–23 |
+| wizard | 7, 8b |
+| writing-beats | 23 |
+| writing-for-agents | 7, 8b, 22, 23 |
+| writing-fragments | 23 |
+| writing-plans | 7, 8a |
+| writing-shape | 23 |
+| writing-skills | 8b, 22 |
 
-`scaffold-exercises` ships with the `mattpocock/skills` bundle but has no SlopGuard workload; it is
+`scaffold-exercises` ships with the `mattpocock/skills` bundle but has no Wonder Guard workload; it is
 retained and deliberately unscheduled.
 
 ### A.5 2-Strike Rule and Prompt Writing Rules
@@ -307,22 +336,18 @@ executor stops immediately and issues a halt report containing:
 2. The exit code.
 3. The raw `stderr` and `stdout` verbatim, without summarizing or paraphrasing.
 4. Every file path touched on disk during the attempt.
-Then the executor waits for Xavi. No third attempt, no workaround, no silent retry with different
-flags. A retry that changes the command counts as a new attempt and resets nothing: the halt still
-requires Xavi's decision.
+Then the executor waits for Xavi. No third attempt, no workaround, no silent retry with different flags.
+A retry that changes the command counts as a new attempt and resets nothing.
 
 **Prompt writing rules.**
-1. Every executor prompt opens with a single first line: `Load skills: <folder>, <folder>, ...`
-   naming only folders that exist in `.agents/skills/`. A first line is mandatory even when the
-   answer is `Load skills: none`.
+1. Every executor prompt opens with a single first line: `Load skills: <folder>, <folder>, ...` naming
+   only folders that exist in `.agents/skills/`. A first line is mandatory even when the answer is
+   `Load skills: none`.
 2. Never invent, abbreviate, respell or guess a skill folder name. Copy it from A.3.
-3. Zero magic numbers. Every threshold, weight, cap and timeout lives in a named exported constant
-   (`src/lib/constants/security.ts`, `EXIT_CODES`, `RISK_THRESHOLDS`, `SUPPLY_CHAIN_WEIGHTS`,
-   `ENTROPY_CONFIG`). Inline numeric literals in scanners, scoring or redaction are a gate failure.
-4. Every port check ends with teardown confirmation, and a dead port is reported as `http=000`,
-   never as a pass.
-5. Specifications state acceptance as literal commands plus expected observable output, so the
-   executor can prove completion without interpretation.
+3. Zero magic numbers. Every threshold, weight, cap and timeout lives in a named exported constant.
+4. Every port check ends with teardown confirmation, and a dead port is reported as `http=000`, never as
+   a pass.
+5. Specifications state acceptance as literal commands plus expected observable output.
 6. Evidence over assertion: a pass is complete only when its gate output is pasted verbatim into
    `STATUS.md`.
 
@@ -330,96 +355,107 @@ requires Xavi's decision.
 
 ## Section B — Immutable Security, Scoring, Redaction & Determinism Invariants
 
-These invariants are constitutional. They may not be relaxed by a later pass, and no agent may edit
-them without Xavi's written amendment.
+Constitutional. They may not be relaxed by a later pass, and no agent may edit them without Xavi's
+written amendment.
 
 ### B.1 Secret Redaction Invariant
 
 `redactSecret(raw)` is the only function permitted to render secret material for any output surface.
 
-- `raw.length <= 8` → returns the literal `"********"`.
-- `raw.length > 8` → returns `${raw.slice(0, 4)}...${raw.slice(-4)}` (first four, three dots, last four,
-  expressed in specification shorthand as `4...4`).
+- `raw.length <= 8` → the literal `"********"`.
+- `raw.length > 8` → `${raw.slice(0, 4)}...${raw.slice(-4)}` (`4...4`).
 
-Raw secrets must never be written to `stdout`, `stderr`, `.slopguard/audit.json`, benchmark reports or
-test snapshots. Findings persist the rule id, the file path, the line number and the redacted preview
-only. `SecretFinding.rawValue` does not exist; verification of redaction is done by asserting the raw
-value is absent from serialized output.
+Raw secrets never reach `stdout`, `stderr`, a findings record, a report or a snapshot. Findings persist
+rule id, file, line and redacted preview only. `SecretFinding.rawValue` does not exist; verification is
+by asserting the raw value is absent from serialized output.
 
 ### B.2 Subprocess, SSRF and Path Hardening Invariant
 
-- Every `git` invocation uses an argument array: `execFileSync('git', ['diff', '--cached', ...], { shell: false })`.
-  No string interpolation into a shell, ever. `shell: true` and `execSync` with interpolated paths are
-  prohibited.
-- npm package names are validated against npm naming rules before any URL is built: length 1–214,
-  lowercase alphanumeric plus `-`, `_`, `.`, `@`, `/` for scopes, no leading `.` or `_`, no uppercase,
-  no encoded characters, no protocol or path separators beyond a single scope slash.   Only after
-  validation is the URL constructed as `https://registry.npmjs.org/<encodeURIComponent(encodedPkg)>`.
-  An invalid name is a **usage error**: it is rejected locally before any network call and exits `2`
-  (`RUNTIME_ERROR`), because the input was unusable rather than the repository being unsafe. A `404`
-  from the registry is the different outcome — that is a `POLICY_VIOLATION` (exit `1`).
-- File inspection resolves each candidate with `path.resolve(repoRoot, candidate)` and rejects any
-  result that does not start with the resolved `repoRoot` plus a separator. `..` traversal, absolute
-  paths outside the root, UNC paths and symlinks escaping the root are blocked.
-- Registry responses are parsed as JSON with a size cap; the client never follows redirects to a host
-  other than the registry origin.
+- Every `git` invocation uses an argument array: `execFileSync("git", [...], { shell: false })`. No
+  string interpolation into a shell, ever. `shell: true` and interpolated `execSync` are prohibited.
+- npm package names are validated before any URL is built: length 1–214, lowercase alphanumeric plus
+  `-`, `_`, `.`, `@`, `/` for scopes, no leading `.` or `_`, no uppercase, no encoded characters, no
+  protocol or path separators beyond a single scope slash. Only then is the URL built as
+  `https://registry.npmjs.org/<encodeURIComponent(encodedPkg)>`. An invalid name is a usage error
+  (exit `2`) rejected locally, before any request. A registry `404` is the different outcome: a finding
+  (exit `1`).
+- File inspection resolves each candidate with `path.resolve(root, candidate)` and rejects any result
+  outside the resolved root plus a separator. `..`, absolute escapes, UNC paths and symlinks escaping
+  the root are blocked; reserved device names (`CON`, `NUL`, `com1.txt`) are refused.
+- Registry responses are parsed as JSON under a streaming byte cap; redirects to a host other than the
+  registry origin are never followed.
 
 ### B.3 ReDoS and Fixture Preservation Invariant
 
-- Every regex scanner enforces `MAX_SCAN_LINE_LENGTH = 4096`. Lines longer than the cap are truncated
-  before matching and the truncation is recorded, so a hostile single-line file cannot stall a scan.
-- Rule patterns must be linear: no nested quantifiers (`(a+)+`), no overlapping alternation under a
-  star, no unbounded lookbehind. Entropy scanning runs over a bounded window, not the whole file.
-- `tests/security/**` fixtures contain intentionally malicious payloads (fake keys, hostile lifecycle
-  scripts, traversal paths, catastrophic-backtracking lines). They are test inputs and must never be
-  "fixed", sanitized, re-encoded or deleted by a security-review agent, formatter or linter autofix.
-  A review finding against a fixture is a false positive by definition and is answered by pointing at
-  this invariant.
-- Secret-shaped literals in fixtures are **assembled at runtime** from fragments
-  (`assemble("ghp_", "9f8e…", "987654")`) rather than written contiguously in source. This is what
-  keeps GitHub push protection quiet and stops SlopGuard's own pre-commit hook from blocking the
-  repository that ships the benchmark. A fixture that needs a new secret adds fragments, never a
-  literal blob.
+- Every regex scanner enforces `MAX_SCAN_LINE_LENGTH = 4096`; longer lines are truncated before matching
+  and the truncation is counted.
+- Rule patterns are linear: no nested quantifiers, no overlapping alternation under a star, no unbounded
+  lookbehind. Entropy runs over a bounded window.
+- `tests/security/**` fixtures contain intentionally malicious payloads. They are test inputs and must
+  never be "fixed", sanitized, re-encoded or deleted by a review agent, formatter or linter autofix. A
+  review finding against a fixture is a false positive by definition.
+- Secret-shaped literals in fixtures are assembled at runtime from fragments, never written
+  contiguously, so push protection stays quiet and the repository's own hook does not block its own
+  commits.
 
 ### B.4 Offline Test Determinism Invariant
 
-- Every network-capable scanner accepts an injected `RegistryClient` interface
-  (`fetchPackageMetadata(name)`, `fetchDownloads(name)`, `fetchMaintainers(name)`). Production wires
-  the live adapter; tests wire the deterministic mock.
-- Vitest suites run 100% offline: zero live HTTP, zero DNS, zero clock dependence. Time-dependent
-  rules (`NEW_PACKAGE_AGE`) take an injected `now` value.
+- Every network-capable scanner accepts an injected adapter. Production wires the live one; tests wire
+  the deterministic mock.
+- Vitest runs 100% offline: zero live HTTP, zero DNS, zero clock dependence. Time-dependent rules take
+  an injected `now`.
 - Vitest excludes `.agents/**` and `.claude/**` so installed skills are never collected as tests.
-- A test that requires the network is rewritten to use the mock adapter or it is not merged.
+- A test that needs the network is rewritten against the mock or it is not merged.
 
-### B.5 Atomic Persistence Invariant
+### B.5 Atomic Persistence and Single-Writer Invariant
 
-`.slopguard/audit.json` is only ever replaced atomically:
-1. Serialize the full new store to a **unique** temp file in the same directory:
-   `.slopguard/audit.json.tmp.<pid>.<counter>`. Two concurrent writers (an editor's task runner and
-   the dashboard) can then never truncate each other's payload.
-2. `fs.renameSync(tempFile, '.slopguard/audit.json')`, retried up to
-   `ATOMIC_RENAME_MAX_RETRIES = 5` times with a linear `ATOMIC_RENAME_BACKOFF_MS = 15` backoff while
-   the error is `EPERM` or `EBUSY` — Windows refuses to replace a file another process holds open.
-   After the last attempt the temp file is removed and the error is re-thrown rather than swallowed.
+Module 1's `.slopguard/audit.json` is replaced only atomically: a unique temp file in the same
+directory (`.slopguard/audit.json.tmp.<pid>.<counter>`), then rename, retried up to
+`ATOMIC_RENAME_MAX_RETRIES = 5` with a linear `ATOMIC_RENAME_BACKOFF_MS = 15` while the error is `EPERM`
+or `EBUSY`, then the temp file is removed and the error re-thrown rather than swallowed.
 
-Same-directory rename guarantees the swap is atomic on NTFS and POSIX. A crash leaves either the old
-complete file or the new complete file, never a truncated one. A stray `.slopguard/audit.json.tmp`
-found at rest indicates an interrupted write and is discarded on load. `supplyChainScans` and
-`secretScans` are capped at `MAX_AUDIT_RECORDS = 500`, dropping the oldest records first. Benchmark
-runs are capped at the most recent 20.
+From Pass 8a onward the machine-wide store follows the same principle plus one stronger rule:
+
+1. Exactly one writer per store. Readers never write.
+2. Findings are appended to `findings.jsonl` with `O_APPEND`; a partial trailing line is discarded on
+   load and never repaired in place.
+3. Snapshots (`runtime-state.json`, `install-manifest.json`) are replaced by atomic rename with the same
+   Windows backoff.
+4. Record caps are named constants; oldest records are dropped first.
+5. A crash leaves either the previous complete snapshot or the next complete snapshot, never a torn one.
 
 ### B.6 Windows 11 and TypeScript Hygiene Invariant
 
 - `strict: true`, `forceConsistentCasingInFileNames: true`, zero explicit `any` (use `unknown` plus
-  narrowing). `@typescript-eslint/no-explicit-any` is an error, not a warning.
-- Zero inline hex colors in `.tsx` files. Components import tokens from `theme.ts`. A hex literal
-  anywhere outside `src/lib/constants/theme.ts` fails review.
-- Every path under `/public/**` is strictly lowercase, referenced with exact case in code, because
-  Windows is case-insensitive while the deployment target is not.
-- Dev servers bind strictly to `127.0.0.1`. Binding `0.0.0.0` is a violation: it triggers a Windows
-  Defender Firewall prompt and exposes a local security dashboard to the LAN.
-- Paths are handled with `node:path`, never with hand-built separators; line endings in the repo are
-  LF via `.gitattributes` regardless of `core.autocrlf`.
+  narrowing); `@typescript-eslint/no-explicit-any` is an error.
+- Zero inline hex colors in `.tsx`; components import tokens from `theme.ts`.
+- Every path under `/public/**` is strictly lowercase and referenced with exact case.
+- Dev servers bind strictly to `127.0.0.1`; `0.0.0.0` is a violation.
+- Paths use `node:path`; the repo is LF via `.gitattributes` regardless of `core.autocrlf`.
+- C# sources compile with `csc.exe` v4.0.30319 and `-langversion:5`: no `async`, no `await`, no string
+  interpolation, no `?.`, no expression-bodied members, no `nameof`, no NuGet dependency.
+
+### B.7 Self-Protection Invariant (from Pass 8a)
+
+- Every mutating HTTP endpoint requires the per-launch session cookie derived from `?t=<random>` and
+  `Sec-Fetch-Site: same-origin`; a foreign or opaque `Origin`, or a non-loopback `Host`, is refused
+  before any work runs.
+- The server is a child of `WonderGuard.exe` inside a Job Object with `KILL_ON_JOB_CLOSE`, so it cannot
+  outlive the launcher.
+- A second launcher instance finds the named Mutex and exits without starting a second server.
+- No route accepts a filesystem path, a port or a root from the client.
+- Any string that originated outside the process is sanitized for ESC/OSC/CSI before it reaches a
+  terminal, a log line or a report.
+
+### B.8 Zero-Jargon Presentation Invariant
+
+- Primary surfaces use only the five truthful state words: `Watching Live`, `Ready to Check`,
+  `Action Needed`, `Needs Quick Setup`, `Not Checked Yet`.
+- `Protected` is never a status badge. A badge requires evidence, and stale evidence renders as stale.
+- Rule IDs, signal codes, weights, ports, hashes, paths and commands appear only inside an expandable
+  **Technical details** drawer.
+- A failed check always shows a plain-English cause; the raw error is available underneath in muted
+  text, never instead of the explanation.
 
 ---
 
@@ -428,9 +464,7 @@ runs are capped at the most recent 20.
 ### C.1 Semantic Token Contract — `src/lib/constants/theme.ts`
 
 The palette is "Obsidian SOC": dark-first, low-chroma slate surfaces with restrained signal accents,
-built for reading long scan tables on a laptop at night. These are the only permitted hex values in
-the repository; every value is exported as a named constant and consumed by Tailwind theme
-extensions and component styles.
+built for reading long scan tables at night. These are the only permitted hex values in the repository.
 
 | Token | Hex | Role |
 | --- | --- | --- |
@@ -443,365 +477,239 @@ extensions and component styles.
 | `TEXT_SECONDARY` | `#A7B0C0` | Body copy, secondary columns |
 | `TEXT_MUTED` | `#6C7689` | Timestamps, rule ids, help text, disabled states |
 | `ACCENT_PRIMARY` | `#4C8DFF` | Primary actions, links, active navigation |
-| `STATUS_PASS` | `#3FB950` | Pass verdicts, clean scans, allowed env files |
-| `STATUS_WARN` | `#D29922` | Medium risk, advisory findings, degraded signals |
-| `STATUS_BLOCK` | `#F85149` | Policy violations, blocked commits, critical risk |
+| `STATUS_PASS` | `#3FB950` | Clean scans, live heartbeat, allowed env files |
+| `STATUS_WARN` | `#D29922` | Medium risk, advisory findings, stale data |
+| `STATUS_BLOCK` | `#F85149` | Blocking findings, refused actions, critical risk |
 | `STATUS_INFO` | `#39C5CF` | Informational badges, offline indicators, neutral metrics |
 
 Contract rules:
-1. `theme.ts` exports the object `THEME_TOKENS` typed `as const`, plus individual named exports.
-2. No component, CSS module, Tailwind config or test asserts a raw hex string; tests reference tokens.
+1. `theme.ts` exports `THEME_TOKENS` `as const` plus individual named exports.
+2. No component, CSS module, Tailwind config or test asserts a raw hex string.
 3. `STATUS_*` values are the only colors permitted for verdict badges, and each maps to exactly one
    `RiskSeverity` plus `PASS`/`BLOCK` outcome.
-4. Contrast: `TEXT_PRIMARY` on `BG_SURFACE` and `STATUS_BLOCK` on `BG_SURFACE` both clear WCAG AA for
-   normal text; `TEXT_MUTED` is reserved for non-essential text.
-5. Dark-first: no light theme ships in Pass 1–5. A light theme would be an additive change requiring a
-   new token set, not a runtime inversion.
+4. `TEXT_PRIMARY` and `STATUS_BLOCK` on `BG_SURFACE` clear WCAG AA for normal text; `TEXT_MUTED` is for
+   non-essential text.
+5. Dark-first: no light theme ships. A light theme is an additive token set, not a runtime inversion.
+6. `forced-colors: active` must keep every status distinguishable by border style and text, not colour
+   alone.
 
 ### C.2 `/public/**` Asset Manifest
 
-Strictly lowercase filenames, no spaces, no uppercase, no extension variants:
+Strictly lowercase filenames, no spaces, no uppercase, no extension variants.
 
 | Path | Purpose | Notes |
 | --- | --- | --- |
 | `/public/favicon.ico` | Browser tab icon | 32x32 multi-size ICO, served from the app root |
-| `/public/logo-shield.svg` | Shield mark used in the app header and README | Inline-safe SVG, `currentColor` where possible, no embedded scripts or external references |
+| `/public/logo-shield.svg` | Shield mark used in the header and README | Inline-safe SVG, `currentColor`, no scripts or external references |
 
-Only these two assets are declared. Any additional asset requires an amendment to this manifest so the
-case-sensitivity gate and the deploy manifest stay in sync.
+Only these two assets are declared. Any additional asset requires an amendment to this manifest.
 
 ---
 
-## Section D — Complete TypeScript Schemas, CLI Exit Codes, Scoring Rules, Secret Rules & Route Map
+## Section D — Contracts: Modules, Findings, CLI, Storage, Routes
 
-### D.1 CLI Commands and Exit Codes
+### D.1 Module Identifiers and Operational State
 
+```ts
+export type GuardModuleId = "slop" | "clip" | "host" | "mail" | "drop";
+
+/** The only five words a primary surface may use for state. */
+export type ModuleOperationalState =
+  | "Watching Live"    // watcher running, heartbeat fresh
+  | "Ready to Check"   // can run now, has not run
+  | "Action Needed"    // finding awaits a decision
+  | "Needs Quick Setup"// a prerequisite is missing
+  | "Not Checked Yet"; // no heartbeat / no scan / stale scan
+
+export interface ModuleStatus {
+  module: GuardModuleId;
+  state: ModuleOperationalState;
+  lastCheckedAt: string | null;
+  heartbeatAt: string | null;
+  freshnessWindowMs: number;
+  plainSummary: string;      // zero jargon
+  setupHint: string | null;  // zero jargon, names one missing thing
+}
 ```
-slopguard check <pkg...> [--offline] [--json]
-slopguard audit [--manifest <path>] [--offline] [--json]
-slopguard scan-staged [--json]
-slopguard install-hook [--force]
-slopguard ui [--port <number>]
+
+### D.2 Finding Contract (Pass 8a, extended per module)
+
+One finding shape for all five modules, so correlation and the UI drawer work identically.
+
+```ts
+export type FindingSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export interface Finding {
+  id: string;                 // stable, content-derived; no timestamps
+  module: GuardModuleId;
+  ruleId: string;             // e.g. WG-CLIP-002, SG-SEC-003
+  ruleName: string;           // plain English short name
+  severity: FindingSeverity;
+  plainTitle: string;         // zero jargon, one sentence
+  plainDetail: string;        // zero jargon, what to do next
+  technicalDetail: string;    // shown only inside Technical details
+  subject: string;            // package name, file path, URL host, registry path
+  evidence: Record<string, string | number | boolean | null>; // no raw secrets, ever
+  blocked: boolean;
+  discoveredAt: string;       // ISO 8601, UTC
+  location: { file?: string; line?: number; registryPath?: string } | null;
+}
+
+export interface Incident {
+  id: string;
+  module: GuardModuleId | "cross";
+  findingIds: string[];
+  plainTitle: string;
+  severity: FindingSeverity;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  correlationKey: string;     // e.g. shared URL, file hash, package name
+}
 ```
 
-| Command | Behavior | `stdout` | `stderr` |
+Every finding maps to SARIF 2.1.0 with `ruleId`, `level` derived from severity, `message.text` from
+`plainTitle`, and `locations[].physicalLocation`. The mapper is pure and total: an unknown shape yields
+an internal-error finding, never a throw.
+
+### D.3 Persistence Contracts
+
+```ts
+export interface RuntimeStateFile {
+  schemaVersion: "1.0.0";
+  pid: number | null;
+  port: number | null;
+  sessionTokenHash: string | null;  // hash only, never the token
+  startedAt: string | null;
+  heartbeatAt: string | null;
+  moduleStates: Record<GuardModuleId, ModuleOperationalState>;
+}
+
+export interface InstallManifestEntry {
+  kind: "file" | "directory" | "registry" | "profile-block" | "hook" | "quarantine-move" | "task";
+  path: string;                 // absolute for files, canonical for registry
+  createdByPass: string;        // e.g. "8b"
+  reversible: boolean;
+  checksum: string | null;      // sha256 of created content, when the content is ours
+  previousValue: string | null; // for a replaced value, so uninstall can restore
+}
+
+export interface InstallManifest {
+  schemaVersion: "1.0.0";
+  product: "WonderGuard";
+  installedAt: string;
+  entries: InstallManifestEntry[];
+}
+```
+
+Store locations and ownership:
+
+| Store | Path | Writer | Format |
 | --- | --- | --- | --- |
-| `check` | Scores one or more package names against supply-chain signals | Human table, or JSON with `--json` | Diagnostics and errors only |
-| `audit` | Reads a manifest (`package.json` by default) and scores every dependency | Summary table, or JSON | Diagnostics only |
-| `scan-staged` | Scans `git diff --cached` for blocked files and secret rules | Findings, or JSON | Diagnostics only |
-| `install-hook` | Writes a POSIX `pre-commit` hook to `.git/hooks` | Confirmation path | Errors only |
-| `ui` | Starts the dashboard on `127.0.0.1` | Local URL | Errors only |
+| Machine findings | `%LOCALAPPDATA%\WonderGuard\findings.jsonl` | one process | append-only JSONL |
+| Runtime snapshot | `%LOCALAPPDATA%\WonderGuard\runtime-state.json` | launcher / server | atomic rename |
+| Install manifest | `%LOCALAPPDATA%\WonderGuard\install-manifest.json` | installer / CLI | atomic rename |
+| Baselines | `%LOCALAPPDATA%\WonderGuard\baselines\` | `host` CLI on `accept` | atomic rename |
+| Per-repo `slop` state | `<repo>\.wonderguard\` | `slop` scan | atomic rename |
+| Legacy per-repo state | `<repo>\.slopguard\audit.json` | read once, then migrated | copy-verify, never delete |
 
-`EXIT_CODES`:
+Module 1 interfaces (`SupplyChainScanRecord`, `SecretFinding`, `SecretScanRecord`, `AuditStore`,
+`SupplyChainScanReport`, `SecretScanReport`, `BenchmarkSummary`) remain in force exactly as specified in
+`PASS_ARCHIVE.md` and the Module 1 pass records; the Pass 8a store adds the new files rather than
+rewriting that schema.
+
+### D.4 CLI Surface and Exit Codes
+
+Locked for Pass 8b:
+
+```
+wonderguard check <pkg...> [--offline] [--json]
+wonderguard audit [--manifest <path>] [--offline] [--json]
+wonderguard scan-staged [--json]
+wonderguard install-hook [--force]
+wonderguard ui [--port <n>] [--open|--no-open]
+wonderguard scan-text [--json]            # stdin
+wonderguard inspect-url <url> [--json]
+wonderguard watch [--module clip|drop]
+wonderguard ports [--json]
+wonderguard baseline [--accept]
+wonderguard check-host [--json]
+wonderguard scan <file> [--json]
+wonderguard watch-downloads [--quarantine]
+wonderguard inspect <file.eml> [--json]
+wonderguard doctor [--json]
+wonderguard uninstall [--dry-run]
+wonderguard demo
+```
 
 ```ts
 export const EXIT_CODES = {
-  PASS: 0,
-  POLICY_VIOLATION: 1,
-  RUNTIME_ERROR: 2,
+  CLEAN: 0,      // completed, nothing found
+  FINDINGS: 1,   // completed, findings crossed the block line
+  USAGE: 2,      // bad arguments, missing prerequisite, unreadable input
+  INTERNAL: 3,   // unexpected failure; one actionable line on stderr
 } as const;
-
-export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
 ```
 
-- `0` `PASS` — scan completed and nothing crossed `RISK_THRESHOLDS.BLOCK_MIN`, or the staged set is clean.
-- `1` `POLICY_VIOLATION` — a genuine finding crossed the block threshold, or a blocked staged file was
-  detected. This is a normal, expected outcome and must not print a stack trace.
-- `2` `RUNTIME_ERROR` — invalid arguments, unreadable manifest, git failure, malformed registry payload,
-  or any unexpected throw. Always accompanied by a single-line actionable message on `stderr`.
+`--json` writes one document to `stdout` and nothing else; diagnostics go to `stderr`. `--offline` uses
+the deterministic mock and must be byte-identical across runs. `slopguard` remains as a stderr-only
+deprecation shim for one release, exiting with the same code.
 
-`--json` output is a single JSON document on `stdout` and nothing else; all logs move to `stderr`.
-`--offline` forces the mock `RegistryClient` and must produce byte-identical results across runs.
+### D.5 Supply-Chain Scoring and Secret Rules
 
-### D.2 Supply-Chain Risk Scoring Constants
-
-Score is clamped to `[0, 100]` after summing triggered weights; signals are independent and additive.
+Unchanged from Module 1 and still authoritative:
 
 ```ts
-export const RISK_THRESHOLDS = {
-  LOW_MAX: 24,
-  MEDIUM_MAX: 59,
-  HIGH_MAX: 79,
-  CRITICAL_MIN: 80,
-  BLOCK_MIN: 60,
-} as const;
-
+export const RISK_THRESHOLDS = { LOW_MAX: 24, MEDIUM_MAX: 59, HIGH_MAX: 79, CRITICAL_MIN: 80, BLOCK_MIN: 60 } as const;
 export const SUPPLY_CHAIN_WEIGHTS = {
-  NON_EXISTENT_PACKAGE: 95,
-  DANGEROUS_LIFECYCLE_SCRIPT: 45,
-  TYPOSQUAT_PROXIMITY: 35,
-  NEW_PACKAGE_AGE: 25,
-  LOW_WEEKLY_DOWNLOADS: 20,
-  SINGLE_MAINTAINER: 10,
-  MISSING_REPOSITORY: 10,
+  NON_EXISTENT_PACKAGE: 95, DANGEROUS_LIFECYCLE_SCRIPT: 45, TYPOSQUAT_PROXIMITY: 35,
+  NEW_PACKAGE_AGE: 25, LOW_WEEKLY_DOWNLOADS: 20, SINGLE_MAINTAINER: 10, MISSING_REPOSITORY: 10,
 } as const;
-```
-
-| Signal | Weight | Trigger |
-| --- | --- | --- |
-| `NON_EXISTENT_PACKAGE` | 95 | Registry returns HTTP 404 — the slopsquatting target signal |
-| `DANGEROUS_LIFECYCLE_SCRIPT` | 45 | `preinstall`/`install`/`postinstall` body matches `curl`, `wget`, `bash`, `sh`, `powershell`, `pwsh`, `cmd.exe`, `eval`, `Function(`, `child_process`, `Buffer.from`, `process.env` |
-| `TYPOSQUAT_PROXIMITY` | 35 | Levenshtein distance `1` or `2` against a name in `TOP_NPM_CORPUS` |
-| `NEW_PACKAGE_AGE` | 25 | `ageDays < 30` |
-| `LOW_WEEKLY_DOWNLOADS` | 20 | `weeklyDownloads < 100` |
-| `SINGLE_MAINTAINER` | 10 | `maintainerCount <= 1` |
-| `MISSING_REPOSITORY` | 10 | `hasRepository === false` |
-
-Severity mapping: `0–24` `LOW`, `25–59` `MEDIUM`, `60–79` `HIGH`, `80–100` `CRITICAL`. Because
-`BLOCK_MIN = 60`, any finding at `HIGH` or above exits `1`. A non-existent package alone scores 95 and
-is always `CRITICAL`; it is reported alone, because there is no metadata left to judge.
-
-The lifecycle analyzer never runs a regex over untrusted script text. It splits the body on line
-breaks, truncates each line at `MAX_SCAN_LINE_LENGTH`, lowercases it, and uses `String.includes` — a
-linear scan with no backtracking. A finding stores `scriptName`, `pattern` and `line` only, never the
-script text, so nothing from a hostile manifest can reach `.slopguard/audit.json`.
-
-Adapter limits added in Pass 2 (`src/lib/constants/security.ts`):
-
-```ts
-export const MAX_REGISTRY_RESPONSE_BYTES = 67_108_864;                   // streaming cap, then disconnect
-export const REGISTRY_REQUEST_TIMEOUT_MS = 5_000;                       // per request
-export const MOCK_REGISTRY_REFERENCE_DATE = "2026-11-30T00:00:00.000Z"; // offline replay clock
-export const MS_PER_DAY = 86_400_000;
-```
-
-`--offline` scores package age against `MOCK_REGISTRY_REFERENCE_DATE` instead of the wall clock, which
-is what makes an offline report byte-identical on any day. Mock fixture dates are expressed as “days
-before the reference instant”, so the young-package fixture cannot drift out of its band over time.
-
-### D.3 Secret and `.env` Gatekeeper Rules
-
-```ts
 export const BLOCKED_STAGED_FILES = {
   patterns: [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_ed25519"],
   allowlist: [".env.example", ".env.sample", ".env.template"],
 } as const;
-
-export const ENTROPY_CONFIG = {
-  ENTROPY_MIN_LENGTH: 20,
-  ENTROPY_THRESHOLD_BITS: 3.8,
-  MAX_SCAN_LINE_LENGTH: 4096,
-} as const;
+export const ENTROPY_CONFIG = { ENTROPY_MIN_LENGTH: 20, ENTROPY_THRESHOLD_BITS: 3.8, MAX_SCAN_LINE_LENGTH: 4096 } as const;
 ```
 
-Blocked filenames match by basename at any depth. Allowlisted names are excluded before matching, so
-`.env.example` is always committable. A blocked staged file is an immediate `POLICY_VIOLATION`
-regardless of content.
+Rules `SG-SEC-001`..`SG-SEC-010` keep their definitions and their `4...4` redaction. `SG-SEC-010`
+skips allowlisted dummy shapes and is always capped by `MAX_SCAN_LINE_LENGTH`.
 
-| Rule | Name | Detects |
-| --- | --- | --- |
-| `SG-SEC-001` | Private Keys | `-----BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY-----` blocks |
-| `SG-SEC-002` | AWS Keys | `AKIA`/`ASIA` access key ids with a 16-char secret companion, and `aws_secret_access_key` assignments |
-| `SG-SEC-003` | GitHub Tokens | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_` prefixes |
-| `SG-SEC-004` | AI Provider Keys | `sk-` and `sk-ant-` prefixed keys of realistic length |
-| `SG-SEC-005` | Database/Redis URIs | `postgres://`, `postgresql://`, `mysql://`, `mongodb(+srv)://`, `redis://`, `rediss://` carrying `user:password@` |
-| `SG-SEC-006` | Stripe Keys | `sk_live_`, `rk_live_`, `whsec_` |
-| `SG-SEC-007` | GCP/Firebase | `AIza` API keys and `"type": "service_account"` private-key blocks |
-| `SG-SEC-008` | Slack Tokens | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-` |
-| `SG-SEC-009` | JWT Tokens | Three Base64URL segments with a `eyJ` header prefix |
-| `SG-SEC-010` | High-Entropy Assignments | Sensitive identifiers (`token`, `secret`, `password`, `passwd`, `api_key`, `apikey`, `private_key`, `credential`, `auth_token`) assigned to strings with `length >= ENTROPY_MIN_LENGTH` and Shannon entropy `>= ENTROPY_THRESHOLD_BITS` |
-
-Every match is reported as `{ ruleId, file, line, preview }` where `preview = redactSecret(match)` per
-B.1. `SG-SEC-010` skips allowlisted dummy-value shapes (`changeme`, `<...>`, `xxx`, `your_`, `${VAR}`)
-to keep false positives out of the pre-commit path, and is always capped by
-`MAX_SCAN_LINE_LENGTH`.
-
-**Implementation (Pass 3) — `src/lib/secrets/`:**
-
-| Module | Responsibility |
-| --- | --- |
-| `staged-file-policy.ts` | `evaluateStagedFilePath`; allowlist first, then `BLOCKED_STAGED_FILES.patterns`, basename-only and case-insensitive |
-| `entropy.ts` | `calculateShannonEntropy` (base-2, O(n)) and `isDummySecretValue` (`DUMMY_SECRET_MARKERS`, `<...>`, `${...}`) |
-| `rules.ts` | `evaluateSecretRules`; SG-SEC-001..010 in id order, one hit per rule per line, every hit redacted before it leaves the module |
-| `diff-parser.ts` | `scanStagedDiffContent`; `+++ b/<path>` targets, `@@ -a,b +c,d @@` line tracking, added lines only, per-line truncation with a `truncatedLines` counter |
-| `git-gatekeeper.ts` | `runStagedSecretScan`; `execFileSync("git", args, { shell: false, maxBuffer: 10 MiB })`, work-tree probe, atomic `appendSecretScan`, exit 0/1/2 |
-| `hook-installer.ts` | `installPreCommitHook`; `.git` directory or `gitdir:` pointer, LF POSIX script, `0o755`, refuses an unrelated hook without `--force` |
-
-**Hook contract.** `install-hook` writes `.git/hooks/pre-commit` (`#!/usr/bin/env sh`, LF, `0o755`).
-The script exports `TSX_TSCONFIG_PATH` and runs the toolchain that installed it (absolute node + tsx +
-CLI paths), so the gate still works from a worktree or submodule that has no `node_modules`; it then
-falls back to `node_modules/.bin/tsx` and finally to `npx --no-install tsx src/cli/index.ts scan-staged`.
-`git commit --no-verify` remains the documented, deliberate bypass.
-
-### D.4 TypeScript Interfaces and `.slopguard/audit.json` Schema
-
-`schemaVersion: "1.0.0"`. All interfaces are exported from `src/types/slopguard.ts`.
-
-```ts
-export type RiskSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-
-export type SupplyChainSignalCode =
-  | "NON_EXISTENT_PACKAGE"
-  | "DANGEROUS_LIFECYCLE_SCRIPT"
-  | "TYPOSQUAT_PROXIMITY"
-  | "NEW_PACKAGE_AGE"
-  | "LOW_WEEKLY_DOWNLOADS"
-  | "SINGLE_MAINTAINER"
-  | "MISSING_REPOSITORY";
-
-export interface SupplyChainSignal {
-  code: SupplyChainSignalCode;
-  weight: number;
-  detail: string;
-}
-
-export interface SupplyChainScanRecord {
-  id: string;
-  scannedAt: string;
-  source: "check" | "audit";
-  offline: boolean;
-  packageName: string;
-  version: string | null;
-  score: number;
-  severity: RiskSeverity;
-  blocked: boolean;
-  signals: SupplyChainSignal[];
-  typosquatTarget: string | null;
-  levenshteinDistance: number | null;
-}
-
-export interface SupplyChainReportEntry {
-  packageName: string;
-  version: string | null;
-  score: number;
-  severity: RiskSeverity;
-  blocked: boolean;
-  signals: SupplyChainSignal[];
-  typosquatTarget: string | null;
-  levenshteinDistance: number | null;
-}
-
-export interface SupplyChainManifestRejection {
-  packageName: string;
-  reason: string;
-}
-
-/** The `--json` document: no ids, no timestamps, no durations, so offline runs are identical. */
-export interface SupplyChainScanReport {
-  schemaVersion: "1.0.0";
-  command: "check" | "audit";
-  offline: boolean;
-  results: SupplyChainReportEntry[];
-  rejected: SupplyChainManifestRejection[];
-  summary: {
-    total: number;
-    scanned: number;
-    rejected: number;
-    blocked: number;
-    highestScore: number;
-  };
-  exitCode: number;
-}
-
-export interface SecretFinding {
-  ruleId: `SG-SEC-0${number}`;
-  ruleName: string;
-  file: string;
-  line: number;
-  preview: string;
-  entropyBits: number | null;
-}
-
-export interface SecretScanRecord {
-  id: string;
-  scannedAt: string;
-  stagedFileCount: number;
-  blockedFiles: string[];
-  findings: SecretFinding[];
-  blocked: boolean;
-}
-
-/** The `scan-staged --json` document: no id, no timestamp, so output is stable. */
-export interface SecretScanReport {
-  schemaVersion: "1.0.0";
-  command: "scan-staged";
-  stagedFileCount: number;
-  blockedFiles: string[];
-  findings: SecretFinding[];
-  summary: { findings: number; blockedFiles: number; truncatedLines: number };
-  blocked: boolean;
-  exitCode: number;
-}
-
-export interface BenchmarkFixtureResult {
-  fixtureId: string;
-  name: string;
-  category: "supply-chain" | "secrets" | "lifecycle" | "typosquat" | "path" | "entropy";
-  expectedVerdict: "PASS" | "BLOCK";
-  actualVerdict: "PASS" | "BLOCK";
-  matched: boolean;
-  detectedRuleIds: string[];
-  durationMs: number;
-}
-
-export interface BenchmarkSummary {
-  runId: string;
-  startedAt: string;
-  completedAt: string;
-  totalFixtures: number;
-  passed: number;
-  failed: number;
-  falseNegatives: number;
-  falsePositives: number;
-  passRatePct: number;
-  durationMs: number;
-  results: BenchmarkFixtureResult[];
-}
-
-export interface AuditStore {
-  schemaVersion: "1.0.0";
-  createdAt: string;
-  updatedAt: string;
-  supplyChainScans: SupplyChainScanRecord[];
-  secretScans: SecretScanRecord[];
-  benchmarkRuns: BenchmarkSummary[];
-}
-```
-
-Persistence rules: `supplyChainScans` and `secretScans` are capped at `MAX_AUDIT_RECORDS = 500`
-newest-first; `benchmarkRuns` keeps the 20 most recent runs. Loading validates `schemaVersion` and
-falls back to a fresh store on mismatch or corruption, never throwing at the CLI boundary.
-
-### D.5 Next.js App Router and API Route Map
+### D.6 Route Map
 
 | Route | Type | Purpose |
 | --- | --- | --- |
-| `/` | Page (RSC) | Posture overview: latest supply-chain and secret scan summaries, blocked count, benchmark pass rate |
-| `/supply-chain` | Page (RSC) | Supply-chain inspector: per-package score, severity, signals, typosquat target |
-| `/secrets` | Page (RSC) | Redacted secret gatekeeper log: rule id, file, line, redacted preview only |
-| `/benchmark` | Page (client boundary for the runner) | Self-Test: red-team benchmark runner and per-drill results |
-| `/status` | Page (server read, client controls) | Project Status: terminal guard state and one protection card per local project |
-| `GET /api/audit` | Route Handler | Returns the current `AuditStore` as JSON, `Cache-Control: no-store` |
-| `POST /api/benchmark/run` | Route Handler | Runs the 60-fixture suite, persists a `BenchmarkSummary`, returns it |
-| `GET /api/project/status` | Route Handler | `getProjectsProtectionStatus()`: terminal guard plus per-project protection, `Cache-Control: no-store` |
+| `/` | Page | Home: what is waiting right now, five module cards, one next action |
+| `/apps` | Page | Apps & Code: packages, projects, agent rules, self-test |
+| `/paste` | Page | Copy & Paste: paste box, hidden-character report, URL inspector |
+| `/pc` | Page | PC & Startup: listeners, startup baseline, drift |
+| `/downloads` | Page | Downloads & Files: scan a file, quarantine list, reversibility |
+| `/email` | Page | Email Checker: drop an `.eml`, auth result, link and attachment findings |
+| `/status` | Page | Kept: per-project protection status and terminal guard |
+| `GET /api/audit` | Route Handler | Current store, `Cache-Control: no-store` |
+| `GET /api/status` | Route Handler | `ModuleStatus[]` for the five modules, `no-store` |
+| `POST /api/check/:module` | Route Handler | Run one check; session cookie + `Sec-Fetch-Site` required |
+| `POST /api/benchmark/run` | Route Handler | 60-fixture self-test, persists a summary |
+| `GET /api/project/status` | Route Handler | Project protection facts, `no-store` |
+| `POST /api/project/action` | Route Handler | Protect / scan / install hook for one project |
+| `POST /api/project/shell-guard` | Route Handler | Terminal guard status / install |
+| `GET /healthz?nonce=<n>` | Route Handler | Launcher readiness probe; echoes the nonce only |
 
-Both handlers are local-only: they serve loopback traffic from `slopguard ui`, validate the request
-origin, and never accept a filesystem path from the client. No authentication layer ships, because the
-dashboard binds to `127.0.0.1` and reads a local file only.
+`src/proxy.ts` (Next.js 16 convention — the build prints `ƒ Proxy (Middleware)`) enforces, in order:
+loopback `Host`, session cookie except for the token exchange and `/healthz`, and
+`Sec-Fetch-Site: same-origin` on any non-`GET`. Refusals are `403` with a plain-English body and
+`no-store`.
 
-**Implementation (Pass 4) — `src/components/dashboard/`:**
+### D.7 TypeScript Presentation Rules
 
-| Component | API |
-| --- | --- |
-| `data-table.tsx` | `DataTable.Root/.Head/.Body/.Row/.Cell` — real `<table>` markup with `scope="col"` headers and an `aria-label` |
-| `badge.tsx` | `Badge`, `.Severity`, `.Verdict`, `.Blocked` — tone fixed by `SEVERITY_TONE` / `VERDICT_TONE` |
-| `metrics.tsx` | `Metrics` grid with `Metrics.Item` tiles |
-| `signal-drawer.tsx` | native `<details>` signal breakdown, keyboard operable, no client JavaScript |
-| `benchmark-runner.tsx` | `"use client"` trigger for `POST /api/benchmark/run`, local result state, `router.refresh()` |
-| `views.tsx` | `PostureDashboard`, `SupplyChainInspector`, `SecretGatekeeperLog`, `BenchmarkDashboard` |
-
-Colour contract: `tokens.ts` maps every tone to a `THEME_TOKENS` entry (`STATUS_PASS`, `STATUS_WARN`,
-`STATUS_BLOCK`, `STATUS_INFO`, `TEXT_SECONDARY`) and components apply them through inline `style`, so no
-`.tsx` file contains a hex literal. Severity and verdict colours are not caller-controlled.
-
-Loopback guard (`src/lib/api/loopback.ts`): `GET /api/audit` and `POST /api/benchmark/run` accept a
-request only when the URL host resolves to `127.0.0.1`, `localhost` or `::1`, and — when a browser sends
-one — the `Origin` host agrees. `POST` additionally refuses any body containing a path-like key
-(`manifest`, `path`, `repoRoot`, `fixturePath`, …) at any depth, because the runner reads a fixed corpus.
-
-`slopguard ui [--port <n>]` (`src/lib/ui/ui-server.ts`): host is fixed at `127.0.0.1`, only the port is
-configurable (default `3005`, `1..65535`, integer only), and an invalid port exits `2` before any process
-is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>` and `shell: false`.
+1. A module's internal status type is not an API contract; one explicit mapper per HTTP boundary, as
+   Pass 6.5 established with `toSystemTerminalGuardStatus`.
+2. A panel that calls `router.refresh()` must adopt refreshed props by value, or it will show
+   pre-action values beside post-action messages.
+3. Plain-English copy is data, not markup: it is rendered as a React text node and never via
+   `dangerouslySetInnerHTML`.
+4. Every badge renders from `ModuleOperationalState`; there is no free-text status string in components.
+5. A technical value is only ever placed inside `SignalDrawer`/`Technical details`, which is a native
+   `<details>` element and works without client JavaScript.
 
 ---
 
@@ -809,361 +717,80 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6.5 — `/status` shell-guard state sync after the action button |
+| Pass | 7 — Re-Baseline Delta: Zero-Jargon Product Spec, Threat Model, Architecture Lock, Log Rotation & Pinned Skill Audit |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T21:20:00Z` (local `2026-12-06 13:20:00 MPST`) |
-| Repository root | `C:\Projects\slopguard` |
-| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Pass 6 `68d8bba`, 6.1 `e6f4132`, 6.2 `1dc7cdb`, 6.3 `22bfcaa`, 6.4 `d0ff9c4`; Pass 6.5 committed; working tree clean |
+| Completion timestamp | `2026-12-06T22:40:00Z` (local `2026-12-06 14:40:00 MPST`) |
+| Repository root | `C:\Projects\wonderguard` |
+| Git state | Module 1 history unchanged: `7ab2100`, `b1de176`, `dbd174f`, `68d8bba`, `e6f4132`, `1dc7cdb`, `22bfcaa`, `d0ff9c4`, `7cb30cf`; Pass 7 committed on top |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
 | Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
-| Installed skills | `76` folders in `.agents/skills/`, mirrored in `.claude/skills/`, unchanged |
-| Benchmark corpus | `src/lib/benchmark/fixtures.ts` — 60 fixtures, 10 per category, secrets assembled at runtime |
-| Benchmark report | `src/lib/benchmark/report.ts` — deterministic baseline vs latency measurement, README block sync |
-| Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
-| Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
-| Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 208 passing in 15 files |
-| E2E tests | 42 passing across `1440x900` and `375x812` on `127.0.0.1:3011` |
-| Port | `127.0.0.1:3011`, managed by Playwright, then torn down (`http=000`) |
+| Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
+| Module 1 tests | 208 Vitest passing in 15 files; 42 Playwright passing; both untouched in Pass 7 |
+| Port | `127.0.0.1:3012` reserved for Pass 7; no server started; `3001–3012` all `http=000` |
+| Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 6.5 gate evidence:**
-
-```
-npx vitest run       → 208 passed (15 files)
-npx tsc --noEmit     → TSC_EXIT=0
-npm run lint         → LINT_EXIT=0
-npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard, ƒ /api/project/status, ƒ /status)
-npx playwright test  → 42 passed (18.2s) on http://127.0.0.1:3011
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED
-find . -maxdepth 3 -name ".tmp-*" → no output
-3001–3011 http=000
-```
-
-**Pass 6.4 gate evidence:**
-
-```
-npm test             → 205 passed (14 files)
-npx tsc --noEmit     → TSC_EXIT=0
-npm run lint         → LINT_EXIT=0
-npm run build        → BUILD_EXIT=0 (ƒ /api/project/status and ƒ /status in the route table)
-npx playwright test  → 40 passed (17.1s) on http://127.0.0.1:3010
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
-find . -maxdepth 3 -name ".tmp-*" → no output
-3001–3010 http=000
-```
-
-**Pass 6.3 gate evidence:**
-
-```
-npm test             → 195 passed (13 files)
-npx tsc --noEmit     → TSC_EXIT=0
-npm run lint         → LINT_EXIT=0
-npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard in the route table)
-npx playwright test  → 36 passed (14.7s) on http://127.0.0.1:3009
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
-3001–3009 http=000 (3008 was a leftover `next start -p 3008`, PID 21036, stopped)
-```
-
-Prior passes' gate evidence remains in `STATUS.md` sections 4–11.
-
-**Pass 5 gate evidence:**
-
-```
-npm run bench -- --write-baseline --repeat 2 --assert-identical
-  → 2 runs byte-identical: verdictDigest 06ba859e26bd
-  → 60/60 fixtures matched · 100.0% · p50 0.01 ms · p95 0.08 ms · 600 samples
-  → exit 0
-npm test            → 153 passed (11 files)
-npx tsc --noEmit    → TSC_EXIT=0
-npm run lint        → LINT_EXIT=0, zero warnings
-npm run build       → BUILD_EXIT=0, ƒ Proxy (Middleware) in the route table
-npx playwright test  → 26 passed (13.4s) on http://127.0.0.1:3005
-check react --offline --json                 → exit 0
-check react-dom-router-pro-x --offline --json → score 95, exit 1
-ZERO_INLINE_HEX_CONFIRMED / PUBLIC_LOWERCASE_CONFIRMED / ZERO_PLACEHOLDERS_CONFIRMED
-find . -maxdepth 3 -name ".tmp-*"            → no output
-3001=000  3002=000  3003=000  3004=000  3005=000
-```
-
-Baseline (deterministic half only):
-
-```
-corpusDigest  14e57fb3eb09836b923d2f53bbc55f1e98ef2819edabf5bea55b493d92215c35
-verdictDigest 06ba859e26bd49f1f0cea03b179988c77b739be7ea8dbf6f9f9371b36993febb
-totalFixtures 60  passed 60  failed 0  falseNegatives 0  falsePositives 0  passRatePct 100
-p95Ms 0.08  sampleCount 600  (measurement only, never in the baseline)
-```
-
-Dashboard behaviour proven by the E2E suite (unchanged from Pass 4, re-verified on `3005`):
-
-| Case | Observed |
-| --- | --- |
-| All four routes at `1440x900` and `375x812` | render, one `<h1>` each, zero console errors, zero page errors, `scrollWidth <= innerWidth` |
-| `/supply-chain` with a seeded `recat` record | score, `CRITICAL` badge, `react (±2)` typosquat cell, `<details>` signal drawer opens to `TYPOSQUAT_PROXIMITY` |
-| `/secrets` with a seeded `SG-SEC-003` finding | shows `ghp_...7654` only; the raw token appears nowhere |
-| XSS payloads seeded as a package name and signal detail | inert text; no `img[onerror]` node, no unescaped tag in `innerHTML`, zero dialogs |
-| `POST /api/benchmark/run` | `200`, `60/60`, `falseNegatives 0`, one persisted record at `passRatePct 100` |
-| `POST` with a path key | `400`, message names the filesystem-path refusal |
-| `POST` with a foreign origin or `Origin: null` | `403` |
-| `GET /api/audit` | `200`, `Cache-Control: no-store`, no raw token |
-
-**Final acceptance:** every pass 0–5 gate has been re-run on the final tree and passes. The remaining
-known advisory is the accepted `path.resolve(repoRoot)` build trace; the build exits 0 and the route table is
-correct. No gate failed twice consecutively, so the 2-Strike Rule was never triggered.
+**Pass 7 gate evidence:** recorded in `STATUS.md` §4 and repeated verbatim in the Pass 7 execution log in
+`HANDOFF.md` §18.
 
 ---
 
-## Section F — Benchmark, Report and Dashboard Contracts
+## Section F — Module 1 (`slop`) Pass Records, 6.4 and 6.5
 
-Added in Pass 4 and extended in Pass 5.
+Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The two most recent Module 1 passes stay here
+because their contracts are still load-bearing.
 
-```ts
-// src/lib/benchmark/fixtures.ts
-export interface BenchmarkFixture {
-  id: string;                                 // SC/TS/LC/SEC/PATH/ENT-01..10
-  name: string;
-  category: BenchmarkCategory;
-  expectedVerdict: BenchmarkVerdict;
-  expectedRuleIds: string[];                  // exact set, compared sorted
-  benignTwin: boolean;
-  rationale: string;
-  detect: () => BenchmarkDetection | Promise<BenchmarkDetection>;
-}
-export const SECRET_SAMPLES: readonly string[];       // runtime-assembled, never contiguous
-export function computeCorpusDigest(fixtures): string; // sha256, machine-independent
-
-// src/lib/benchmark/runner.ts
-export function runBenchmark(options?: { fixtures?; measure?: boolean }): Promise<BenchmarkSummary>;
-export function computeVerdictDigest(results): string;
-
-// src/lib/benchmark/report.ts
-export function buildBenchmarkReport(summary): BenchmarkReport;      // { deterministic, measurement }
-export function buildDeterministicReport(summary): DeterministicBenchmarkReport;
-export function isDeterministicRunIdentical(a, b): boolean;
-export function syncReadmeBenchmarkBlock(readme, report): ReadmeSyncResult; // <!-- bench:start/end -->
-
-// src/lib/dashboard/audit-view.ts
-export function loadAuditStore(repoRoot?: string): AuditStore;   // never throws
-export function buildPostureView(store: AuditStore): PostureView;
-export function buildSupplyChainRows(store: AuditStore): SupplyChainRow[];
-export function buildSecretFindingRows(store: AuditStore): SecretFindingRow[];
-export function buildBenchmarkView(store: AuditStore): BenchmarkView;
-export function formatPercent(value: number): string;            // one decimal, always
-```
-
-Rules the contracts keep:
-
-1. Untrusted registry strings pass through **verbatim**. Escaping is React's job at render time, so a
-   package name containing `<script>` or an event handler is inert text and never a DOM node.
-2. `preview` is read, never recomputed — the dashboard cannot widen a redaction the scanner produced.
-3. `loadAuditStore` falls back to an empty store on a missing or corrupt file, so a clean install is an
-   honest empty state rather than an error page.
-4. Pages are `dynamic = "force-dynamic"` and read the audit file per request, so a CLI scan appears on
-   refresh with no rebuild.
-5. The deterministic report contains no timestamps, run ids, durations or host paths, so
-   `benchmarks/baseline.json` is committable and diffable. Latency lives only in `measurement`.
-6. `npm run bench -- --write-baseline` is the only writer of the README block between
-   `<!-- bench:start -->` and `<!-- bench:end -->`, so the README cannot drift from the baseline, and
-   `tests/security/adversarial-benchmark.test.ts` fails if it does.
-7. A fixture's `expectedRuleIds` is an exact set, not a subset: a detector that starts producing an extra
-   rule id fails the suite, which is how the corpus caught SG-SEC-010 also firing on key-shaped fixtures.
-
----
-
-## Section F — Pass 6: 1-Click Launch and Project Onboarding
-
-The dashboard is a single-machine appliance, so launch and onboarding are local primitives, not a cloud
-service. Every new boundary keeps the Pass 0–5 invariants: `shell: false`, loopback-only APIs, token-only
-colours, and redacted secret previews.
+### F.1 Pass 6.4 — Project Status tab and plain-English telemetry
 
 | Module | Responsibility |
 | --- | --- |
-| `src/lib/ui/ui-server.ts` | `openLoopbackBrowser` (strict `http://127.0.0.1:<port>`, `cmd.exe /c start`, 5 s timeout), `waitForUiReady` (bounded `/api/audit` probe), `resolveOpenBrowser` / `parseUiOpenFlag` |
-| `src/lib/project/project-actions.ts` | `resolveProjectDirectory` (UNC and reserved-device refusal), `discoverLocalProjects`, `openNativeFolderDialog`, `executeProjectAction`, `syncProjectAuditToCentral` |
-| `src/lib/api/project-handler.ts` | loopback decision table: `403` foreign origin, `415` non-JSON body, `400` bad payload/path, `200` success |
-| `src/app/api/project/{discover,browse,action}/route.ts` | thin `NextResponse` wrappers with `Cache-Control: no-store` |
-| `src/components/dashboard/project-launcher.tsx` | the plain-English `Step 1 → Step 2 → Step 3` client panel inside `aria-label="Simple 3-Step Protection"` |
-| `src/components/dashboard/views.tsx` | `/` split into the simple section and `aria-label="Technical Security Telemetry"`, which keeps every metric and the detail links |
-| `start-slopguard.bat` | double-click launcher for `ui --port 3007` |
-
-Contracts worth preserving:
-
-1. `openLoopbackBrowser` validates the URL **before** any process is started; a non-loopback URL opens
-   nothing and returns `false`. Tests inject the opener, so Vitest never launches a browser.
-2. `ui --open` is the default and `--no-open` disables it. `node:util` `parseArgs` needs
-   `allowNegative: true`; without it `--no-open` is ignored and the browser opens anyway.
-3. The browser opens only after `/api/audit` answers, bounded by a 30 s deadline, so a cold Next start
-   does not flash a connection error.
-4. The native folder picker passes its initial directory as `$args[0]` to a PowerShell script; it is never
-   interpolated into PowerShell source, and it runs with `shell: false` and a 60 s timeout.
-5. `protect` = `audit` (if `package.json`) + `scan-staged` (if `.git`) + `install-hook` (`force: true`), and
-   every skipped action is an explicit `skipped` step, never a silent pass.
-6. The project API writes scans into the **target** project's `.slopguard/audit.json` (`repoRoot: projectDir`)
-   **and** mirrors them into SlopGuard's central store, which is the one the dashboard renders. Both writes go
-   through `writeAuditStore`, so they are atomic and capped; a repeated sync is a no-op because records merge
-   by id.
-7. `POST /api/project/action` and `/browse` are loopback-only and JSON-only; a foreign `Origin`, an opaque
-   `null`, a wrong content type, or a non-directory path is refused before any scan runs.
-8. The registry cap is a streaming ceiling, not a buffer size: 16 MiB admits real packuments while the
-   chunk-by-chunk reader still aborts anything larger with `REGISTRY_RESPONSE_TOO_LARGE`.
-
----
-
-## Section G — Pass 6.1: Sequential Plain-English Onboarding, 16 MiB Cap & Central Sync
-
-Three user-visible defects drove this pass, and each has a structural fix rather than a copy tweak.
-
-| Module | Responsibility |
-| --- | --- |
-| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 67_108_864`; the streamed abort in `registry-client.ts` is unchanged |
-| `src/lib/project/project-actions.ts` | `syncProjectAuditToCentral` (id-keyed merge into the central store), `ExecuteProjectActionInput.centralRoot` (injectable for tests, `PACKAGE_ROOT` by default) |
-| `src/components/dashboard/project-launcher.tsx` | `Step 1` pick / `Step 2` protect / `Step 3` plain-English result, three-bullet guide card, `useLiveRegistry = true` |
-| `src/components/dashboard/views.tsx` | `PostureDashboard` split into `aria-label="Simple 3-Step Protection"` and `aria-label="Technical Security Telemetry"` |
-| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3007`, and every origin that follows it |
-
-Contracts worth preserving:
-
-1. The registry cap is enforced **while streaming**: raising it to 16 MiB admits a real packument, and a body
-   past the cap is still disconnected with `REGISTRY_RESPONSE_TOO_LARGE` instead of being buffered.
-2. The dashboard renders exactly one store — the repository's `.slopguard/audit.json`. `protect` persists the
-   target project's records **and** mirrors them centrally; merging by record id makes a repeat sync free.
-3. The simple section never exposes a rule id, weight or score, and the technical section never loses one. Both
-   are `<section aria-label=…>` regions so the split is machine-checkable.
-4. The Live toggle is the default (`useLiveRegistry = true`), because the offline corpus cannot judge real
-   packages; the copy tells a beginner exactly when to untick it.
-5. Every `THEME_TOKENS` rule still holds: no inline hex outside `theme.ts`, no new client boundary beyond
-   `ProjectLauncher` and `BenchmarkRunner`.
-
-Gate evidence for the pass lives in Section E and in `STATUS.md` §11.
-
----
-
-## Section H — Pass 6.2: 64 MiB Packument Cap & Plain-English Step 3 Errors
-
-A manual 1-click protect of `barrio-fc` reached the live npm fetch and failed on `next`, whose full
-packument (all canary versions) is larger than 16 MiB. The fix is a wider streaming ceiling plus a
-human-readable error surface, not a bigger buffer.
-
-| Module | Responsibility |
-| --- | --- |
-| `src/lib/constants/security.ts` | `MAX_REGISTRY_RESPONSE_BYTES = 67_108_864`; the reader still aborts chunk by chunk |
-| `src/lib/project/project-errors.ts` | `formatFriendlyActionError(raw)` — pure, byte-limit / network / generic branches |
-| `src/components/dashboard/project-launcher.tsx` | Step 3 renders the plain-English headline and the raw detail in `TEXT_MUTED` |
-| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3008`, and every origin that follows it |
-
-Contracts worth preserving:
-
-1. The cap is still enforced **while streaming**: a 65 MiB body is cancelled with
-   `REGISTRY_RESPONSE_TOO_LARGE`, so 64 MiB is a ceiling on the document, not on memory.
-2. `formatFriendlyActionError` is pure and total: it never throws, and an unknown message still returns
-   plain guidance rather than the raw string.
-3. Step 3 keeps both surfaces: the plain-English headline first, the exact technical string underneath in
-   `TEXT_MUTED`, so a beginner acts and an expert still diagnoses.
-4. Every `THEME_TOKENS` rule still holds: no inline hex outside `theme.ts`, no new client boundary.
-5. `3001`–`3007` stay retired; `3008` is the only dashboard port this pass opens, and Playwright owns it.
-
-Gate evidence for the pass lives in Section E and in `STATUS.md`.
-
----
-
-## Section I — Pass 6.3: Zero-Touch Auto-Guard
-
-A pre-commit hook cannot stop `npm install`, because by then the install already ran. Pass 6.3 puts the
-same verdict in front of the install itself, and makes 1-click protect configure the two surfaces that
-neither a hook nor a human reliably covers: a coding agent's instructions and a dependency change.
-
-| Module | Responsibility |
-| --- | --- |
-| `src/lib/project/shell-guard.ts` | `installShellNpmGuard` / `getShellNpmGuardStatus`; marker-bounded `npm()` interceptor in `<home>/.bashrc` and both Windows PowerShell profiles |
-| `src/lib/project/marked-block.ts` | `replaceMarkedBlock`; refresh-in-place semantics shared by the shell guard and `AGENTS.md` |
-| `src/lib/project/project-actions.ts` | `ensureProjectAgentGuard` writes `<!-- slopguard:start -->` … `<!-- slopguard:end -->` into a project's `AGENTS.md`; `protect` calls it automatically |
-| `src/lib/secrets/hook-installer.ts` | the hook runs `scan-staged`, then `audit --manifest package.json` only when the index stages `package.json` |
-| `src/lib/api/project-handler.ts` + `src/app/api/project/shell-guard/route.ts` | `POST { action: "status" \| "install" }`, loopback/JSON decisions, `no-store` |
-| `src/components/dashboard/project-launcher.tsx` | "Automatic Terminal Protection (Hands-Free)" card with a 1-click install and a live status line |
-| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3009` |
-
-Contracts worth preserving:
-
-1. Interception is a shell *function*, not a wrapper binary: it inspects `$1`, ignores flags and local
-   `.`/`/` paths, calls the installed CLI with `check <pkgs> --json`, and only reaches `command npm "$@"`
-   after a non-blocking verdict. A blocked install returns `1` with
-   `[SlopGuard] Blocked risky package install` before npm touches the disk.
-2. Both profile blocks are byte-idempotent: the marker pair is replaced in place (line endings follow the
-   host file), so a second install writes no file at all.
-3. Nothing is evaluated: `PACKAGE_ROOT` is derived from this module's location and single-quoted for
-   POSIX, and the HTTP route accepts no root — status and install always use `os.homedir()`, while only
-   unit tests inject a temporary home.
-4. The hook keeps the absolute-toolchain-first strategy and adds a staged-`package.json` audit, so a
-   slopsquatted dependency cannot be committed; `git commit --no-verify` stays the documented bypass.
-5. `AGENTS.md` keeps every existing note; only the marked block is written or refreshed.
-6. `3001`–`3008` stay retired; `3009` is the only dashboard port this pass opens, and Playwright owns it.
-
----
-
-## Section J — Pass 6.4: Project Status Tab & Plain-English Telemetry
-
-The dashboard could already show what a scan found, but not whether the protections a user paid for with
-one click were still in place. Pass 6.4 adds a read-only inspector that answers that per folder, and rewrites
-the four existing tabs so the first thing on screen is everyday language, with every technical identifier
-one expansion away.
-
-| Module | Responsibility |
-| --- | --- |
-| `src/lib/project/project-status.ts` | `getProjectsProtectionStatus`; `hookStatus` (`UP_TO_DATE`/`OUTDATED`/`MISSING`/`NO_GIT`), `hasAgentGuard`, `lastScanAt`, `lastScanSummary`, `packageJsonChangedSinceScan`, `protectionLevel`, `statusHeadline`, `rerunAdvice` |
-| `src/lib/dashboard/plain-english.ts` | client-safe `formatProjectScanTime` (UTC, deterministic) and `describeProjectScan` |
-| `src/lib/api/project-handler.ts` + `src/app/api/project/status/route.ts` | `GET /api/project/status`, loopback only, `405` otherwise, `no-store`, no client-supplied root |
-| `src/app/status/page.tsx` + `src/components/dashboard/project-status-view.tsx` | terminal-guard card and one protection card per project, with 1-click Protect/Refresh |
+| `src/lib/project/project-status.ts` | `getProjectsProtectionStatus`; `hookStatus`, `hasAgentGuard`, `lastScanAt`, `packageJsonChangedSinceScan`, `protectionLevel`, `statusHeadline`, `rerunAdvice` |
+| `src/lib/dashboard/plain-english.ts` | client-safe `formatProjectScanTime` (UTC) and `describeProjectScan` |
+| `src/app/status/page.tsx`, `project-status-view.tsx` | terminal-guard card and one protection card per project |
 | `src/components/shell/PrimaryNav.tsx` | five plain-English tabs with `aria-current="page"` |
-| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3010` |
 
 Contracts worth preserving:
+1. `protectionLevel` is derived, never stored; `NEEDS_REFRESH` always carries plain-English reasons.
+2. Plain English is additive: every signal code, weight, rule id, score, digest and threshold still
+   renders somewhere.
+3. `formatProjectScanTime` pins `timeZone: "UTC"` so server render and hydration agree.
+4. Pure formatters stay out of modules that import `node:child_process`, or the client bundle breaks.
 
-1. `protectionLevel` is derived, never stored: `PROTECTED` requires an `UP_TO_DATE` hook, the `AGENTS.md`
-   block, and a scan that is not older than `package.json`; a folder with no hook, no `AGENTS.md` rule and no
-   scan is `UNPROTECTED`; everything else is `NEEDS_REFRESH` and must carry plain-English `reasons`.
-2. Plain English is additive. A signal code, weight, rule id, score, digest and threshold all still render;
-   the overview is simply no longer their home.
-3. `formatProjectScanTime` pins `timeZone: "UTC"` so the server render and the browser hydration produce the
-   same string; a locale-dependent formatter would hydrate differently on a non-UTC machine.
-4. `/status` is a client panel fed by a server read, so `router.refresh()` after Protect re-runs
-   `getProjectsProtectionStatus()` without a loading flash; the terminal-guard card keeps its own state.
-5. The pure formatters live in `src/lib/dashboard/plain-english.ts`: importing them from
-   `project-status.ts` drags `node:child_process` into the client bundle and fails the Turbopack build.
-6. The central audit store is consulted only for records whose id also exists in the project store, so a
-   mirror can corroborate a scan but can never attribute another project's scans to this one.
-7. `3001`–`3009` stay retired; `3010` is the only dashboard port this pass opens, and Playwright owns it.
-
----
-
-## Section K — Pass 6.5: `/status` Shell-Guard State Sync
-
-The Project Status card contradicted itself after its own button was pressed: `GIT BASH` and `POWERSHELL`
-rendered `Off` beside “Terminal protection is on” and a button that said **Refresh Terminal Auto-Guard**,
-until the page was reloaded by hand. Two independent defects met at the same boundary.
+### F.2 Pass 6.5 — `/status` shell-guard state sync
 
 | Module | Responsibility |
 | --- | --- |
-| `src/lib/project/project-status.ts` | `toSystemTerminalGuardStatus(status)` — the single translator from `ShellNpmGuardStatus` (`bashInstalled`, `powershellProfiles`) to the UI shape (`gitBashConfigured`, `powerShellConfigured`); also used by `getProjectsProtectionStatus` |
-| `src/lib/api/project-handler.ts` | both the `install` and the `status` branch of `handleProjectShellGuard` answer in `SystemTerminalGuardStatus`; `writtenPaths` stays server-side |
-| `src/components/dashboard/project-status-view.tsx` | `sameGuardStatus` + render-phase adoption of refreshed props, so `router.refresh()` updates the shell labels |
-| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3011` |
+| `src/lib/project/project-status.ts` | `toSystemTerminalGuardStatus` — one translator from `ShellNpmGuardStatus` to `SystemTerminalGuardStatus` |
+| `src/lib/api/project-handler.ts` | both `install` and `status` branches answer in the canonical shape; `writtenPaths` stays server-side |
+| `src/components/dashboard/project-status-view.tsx` | `sameGuardStatus` + render-phase adoption of refreshed props |
 
 Contracts worth preserving:
+1. A module's return type is not an API contract; one explicit mapper at the HTTP boundary.
+2. `useState(props.x)` is a snapshot; a panel that calls `router.refresh()` must adopt new props.
+3. The canonical response equals `getProjectsProtectionStatus().shellGuard` exactly, asserted by test.
+4. No test touches the developer's real home directory; unit tests inject a `mkdtemp` home, E2E
+   intercepts the route.
 
-1. A module's return type is not an API contract. `ShellNpmGuardInstallResult` legitimately carries
-   `writtenPaths`; the browser never needed it, and forwarding it unchanged also dropped the two boolean
-   names the panel renders. One explicit mapper at the HTTP boundary keeps both vocabularies honest.
-2. `useState(props.x)` is a snapshot. Any panel that calls `router.refresh()` after an action must adopt the
-   refreshed props (compared by value, not identity, so the sync cannot loop), or it shows pre-action values
-   beside post-action messages.
-3. The canonical response equals `getProjectsProtectionStatus().shellGuard` exactly, and a test asserts that
-   equality — that is the machine-checkable form of “the button and the two labels can never disagree”.
-4. `undefined` renders as `Off` through a boolean helper, so a shape mismatch is silent rather than fatal;
-   the regression test therefore asserts the body shape, and the E2E case asserts the rendered labels after a
-   real click.
-5. No test may touch the developer's real home directory: the unit reproduction installs into a `mkdtemp`
-   home with injected PowerShell profile paths, and the E2E case intercepts `/api/project/shell-guard`.
-6. `3001`–`3010` stay retired; `3011` is the only dashboard port this pass opens, and Playwright owns it.
+---
 
-Gate evidence for the pass lives in Section E and in `STATUS.md`.
+## Section G — Pass 7: Re-Baseline Delta
+
+Pass 7 changes no application code. It makes the documentation true again after the product grew from
+one module to five, and it puts the skills tree under a reproducible hash manifest.
+
+| Area | Change |
+| --- | --- |
+| Product | `PRD.md` v2.0: Wonder Guard definition, five modules, zero-jargon standard, truthful status words, split storage, `doctor`/uninstall, native launchers, `<nav>` + left rail |
+| Threat model | New `THREAT_MODEL.md` v1.0: seven trust boundaries, per-module threats, explicit out-of-scope disclosure, self-protection controls, residual risk register |
+| Archive | New `PASS_ARCHIVE.md`: Passes 0–6.3 logs and gate output moved verbatim out of `HANDOFF.md` and `STATUS.md` |
+| Roadmap | This document, A.2: 26 passes through Pass 23, with ports, deliverables and wave structure |
+| Skills | 3 delta AppSec skills installed (`fp-check`, `supply-chain-risk-auditor`, `variant-analysis`); 79-folder hash manifest + audit in A.3; matrix in A.4 |
+| Active window | `STATUS.md` and `HANDOFF.md` keep Passes 6.4, 6.5 and 7 only |
+
+Deviations, recorded rather than hidden:
+1. `static-analysis` does not exist as a skill folder in `trailofbits/skills`; the installer selected 3 of
+   the 4 requested names and said so on stdout.
+2. The hidden-character scan found 8 hits (4 unique) in reference Markdown: a family emoji in a Swift
+   example and a documented zero-width-space technique in the skill-scanner's own injection reference.
+   No executable script contains one. The gate result is reported as `SKILL_UNICODE_EXECUTABLE_CLEAN`
+   with the exact sites listed, never as a bare "clean".
