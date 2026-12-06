@@ -3,7 +3,7 @@
 Repository: `C:\Projects\slopguard`
 Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
-Document status: Pass 6.3 complete — zero-touch auto-guard for `npm install`. Authoritative for the
+Document status: Pass 6.5 complete — `/status` shell-guard state sync. Authoritative for the
 whole roadmap and for handover.
 
 ---
@@ -809,11 +809,11 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 
 | Field | Value |
 | --- | --- |
-| Pass | 6.4 — Dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul |
+| Pass | 6.5 — `/status` shell-guard state sync after the action button |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T09:10:00Z` (local `2026-12-06 01:10:00 MPST`) |
+| Completion timestamp | `2026-12-06T21:20:00Z` (local `2026-12-06 13:20:00 MPST`) |
 | Repository root | `C:\Projects\slopguard` |
-| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Pass 6 `68d8bba`, 6.1 `e6f4132`, 6.2 `1dc7cdb`, 6.3 `22bfcaa`; Pass 6.4 committed; working tree clean |
+| Git state | Pass 0 `7ab2100`, Passes 1–4 `b1de176`, Pass 5 `dbd174f`, Pass 6 `68d8bba`, 6.1 `e6f4132`, 6.2 `1dc7cdb`, 6.3 `22bfcaa`, 6.4 `d0ff9c4`; Pass 6.5 committed; working tree clean |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Package manager | `npm` — locked for all passes |
 | Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
@@ -823,9 +823,22 @@ is spawned. The launcher runs the local Next binary with `-H 127.0.0.1 -p <port>
 | Benchmark CLI | `src/cli/bench.ts` — `npm run bench`, `--repeat`, `--assert-identical`, `--write-baseline` |
 | Baseline | `benchmarks/baseline.json` — committed, timestamp-free, machine-independent |
 | Page guard | `src/proxy.ts` — `403` for any non-loopback `Host` |
-| Unit + security tests | 205 passing in 14 files |
-| E2E tests | 40 passing across `1440x900` and `375x812` on `127.0.0.1:3010` |
-| Port | `127.0.0.1:3010`, managed by Playwright, then torn down (`http=000`) |
+| Unit + security tests | 208 passing in 15 files |
+| E2E tests | 42 passing across `1440x900` and `375x812` on `127.0.0.1:3011` |
+| Port | `127.0.0.1:3011`, managed by Playwright, then torn down (`http=000`) |
+
+**Pass 6.5 gate evidence:**
+
+```
+npx vitest run       → 208 passed (15 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard, ƒ /api/project/status, ƒ /status)
+npx playwright test  → 42 passed (18.2s) on http://127.0.0.1:3011
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3011 http=000
+```
 
 **Pass 6.4 gate evidence:**
 
@@ -1120,3 +1133,37 @@ Contracts worth preserving:
 6. The central audit store is consulted only for records whose id also exists in the project store, so a
    mirror can corroborate a scan but can never attribute another project's scans to this one.
 7. `3001`–`3009` stay retired; `3010` is the only dashboard port this pass opens, and Playwright owns it.
+
+---
+
+## Section K — Pass 6.5: `/status` Shell-Guard State Sync
+
+The Project Status card contradicted itself after its own button was pressed: `GIT BASH` and `POWERSHELL`
+rendered `Off` beside “Terminal protection is on” and a button that said **Refresh Terminal Auto-Guard**,
+until the page was reloaded by hand. Two independent defects met at the same boundary.
+
+| Module | Responsibility |
+| --- | --- |
+| `src/lib/project/project-status.ts` | `toSystemTerminalGuardStatus(status)` — the single translator from `ShellNpmGuardStatus` (`bashInstalled`, `powershellProfiles`) to the UI shape (`gitBashConfigured`, `powerShellConfigured`); also used by `getProjectsProtectionStatus` |
+| `src/lib/api/project-handler.ts` | both the `install` and the `status` branch of `handleProjectShellGuard` answer in `SystemTerminalGuardStatus`; `writtenPaths` stays server-side |
+| `src/components/dashboard/project-status-view.tsx` | `sameGuardStatus` + render-phase adoption of refreshed props, so `router.refresh()` updates the shell labels |
+| `src/lib/constants/ui.ts`, `start-slopguard.bat`, `playwright.config.ts` | `DEFAULT_UI_PORT` `3011` |
+
+Contracts worth preserving:
+
+1. A module's return type is not an API contract. `ShellNpmGuardInstallResult` legitimately carries
+   `writtenPaths`; the browser never needed it, and forwarding it unchanged also dropped the two boolean
+   names the panel renders. One explicit mapper at the HTTP boundary keeps both vocabularies honest.
+2. `useState(props.x)` is a snapshot. Any panel that calls `router.refresh()` after an action must adopt the
+   refreshed props (compared by value, not identity, so the sync cannot loop), or it shows pre-action values
+   beside post-action messages.
+3. The canonical response equals `getProjectsProtectionStatus().shellGuard` exactly, and a test asserts that
+   equality — that is the machine-checkable form of “the button and the two labels can never disagree”.
+4. `undefined` renders as `Off` through a boolean helper, so a shape mismatch is silent rather than fatal;
+   the regression test therefore asserts the body shape, and the E2E case asserts the rendered labels after a
+   real click.
+5. No test may touch the developer's real home directory: the unit reproduction installs into a `mkdtemp`
+   home with injected PowerShell profile paths, and the E2E case intercepts `/api/project/shell-guard`.
+6. `3001`–`3010` stay retired; `3011` is the only dashboard port this pass opens, and Playwright owns it.
+
+Gate evidence for the pass lives in Section E and in `STATUS.md`.

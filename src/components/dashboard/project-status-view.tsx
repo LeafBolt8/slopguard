@@ -100,10 +100,40 @@ function guardOnOff(installed: boolean): string {
   return installed ? "On" : "Off";
 }
 
+function sameGuardStatus(
+  left: SystemTerminalGuardStatus,
+  right: SystemTerminalGuardStatus,
+): boolean {
+  return (
+    left.installed === right.installed &&
+    left.gitBashConfigured === right.gitBashConfigured &&
+    left.powerShellConfigured === right.powerShellConfigured &&
+    left.bashProfilePath === right.bashProfilePath &&
+    left.powershellProfiles.length === right.powershellProfiles.length &&
+    left.powershellProfiles.every((profile, index) => {
+      const other = right.powershellProfiles[index];
+
+      return (
+        other !== undefined && other.path === profile.path && other.installed === profile.installed
+      );
+    })
+  );
+}
+
 export function ProjectStatusView({ status }: { status: ProjectsProtectionStatus }) {
   const router = useRouter();
   const [guard, setGuard] = useState<SystemTerminalGuardStatus>(status.shellGuard);
+  const [serverGuard, setServerGuard] = useState<SystemTerminalGuardStatus>(status.shellGuard);
   const [guardBusy, setGuardBusy] = useState(false);
+
+  // `router.refresh()` re-renders this page on the server, but a `useState`
+  // initializer only runs once. Adopting the refreshed props here is what keeps
+  // `GIT BASH` / `POWERSHELL` in step with the button after an action instead of
+  // showing `Off` beside “Terminal protection is on”.
+  if (!sameGuardStatus(serverGuard, status.shellGuard)) {
+    setServerGuard(status.shellGuard);
+    setGuard(status.shellGuard);
+  }
   const [guardMessage, setGuardMessage] = useState<string | null>(null);
   const [busyProject, setBusyProject] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ path: string; text: string; tone: StatusTone } | null>(

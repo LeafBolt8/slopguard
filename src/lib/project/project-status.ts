@@ -19,7 +19,7 @@ import {
   PROJECT_AGENT_GUARD_MARKER_START,
   SLOPGUARD_HOOK_MARKER,
 } from "@/lib/constants/security";
-import { getShellNpmGuardStatus } from "@/lib/project/shell-guard";
+import { getShellNpmGuardStatus, type ShellNpmGuardStatus } from "@/lib/project/shell-guard";
 import { readAuditStore } from "@/lib/store/audit-store";
 import { PACKAGE_ROOT } from "@/lib/ui/ui-server";
 import type {
@@ -32,6 +32,7 @@ import type {
   ProjectScanSummary,
   SecretScanRecord,
   SupplyChainScanRecord,
+  SystemTerminalGuardStatus,
 } from "@/types/slopguard";
 
 const GIT_DIRECTORY_NAME = ".git";
@@ -337,6 +338,28 @@ function listProjectDirectories(baseParentDir: string): string[] {
 }
 
 /**
+ * The one shape the `/status` panel renders. `ShellNpmGuardStatus` speaks in
+ * profile terms (`bashInstalled`, `powershellProfiles`), so handing it to the
+ * UI unchanged left `gitBashConfigured` / `powerShellConfigured` undefined —
+ * both labels rendered `Off` while `installed` turned the button on. Every
+ * surface that reports the terminal guard maps through here first.
+ */
+export function toSystemTerminalGuardStatus(
+  status: ShellNpmGuardStatus,
+): SystemTerminalGuardStatus {
+  return {
+    installed: status.installed,
+    gitBashConfigured: status.bashInstalled,
+    powerShellConfigured: status.powershellProfiles.some((profile) => profile.installed),
+    bashProfilePath: status.bashProfilePath,
+    powershellProfiles: status.powershellProfiles.map((profile) => ({
+      path: profile.path,
+      installed: profile.installed,
+    })),
+  };
+}
+
+/**
  * Every local project with the facts the Project Status tab renders:
  * the commit hook generation, the `AGENTS.md` rule, whether `package.json`
  * changed after the last scan, and a plain-English verdict.
@@ -353,13 +376,7 @@ export function getProjectsProtectionStatus(
   });
 
   return {
-    shellGuard: {
-      installed: guard.installed,
-      gitBashConfigured: guard.bashInstalled,
-      powerShellConfigured: guard.powershellProfiles.some((profile) => profile.installed),
-      bashProfilePath: guard.bashProfilePath,
-      powershellProfiles: guard.powershellProfiles,
-    },
+    shellGuard: toSystemTerminalGuardStatus(guard),
     projects: listProjectDirectories(baseParentDir).map((projectDirectory) =>
       describeProject(projectDirectory, centralStore),
     ),

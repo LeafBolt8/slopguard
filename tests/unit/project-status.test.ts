@@ -279,9 +279,9 @@ describe("GET /api/project/status", () => {
   };
 
   it("answers a loopback request with the injected status", () => {
-    const request = new Request("http://127.0.0.1:3010/api/project/status", {
+    const request = new Request("http://127.0.0.1:3011/api/project/status", {
       method: "GET",
-      headers: { host: "127.0.0.1:3010" },
+      headers: { host: "127.0.0.1:3011" },
     });
     const result = handleProjectStatus(request, { status: () => payload });
 
@@ -298,9 +298,9 @@ describe("GET /api/project/status", () => {
       { status: () => payload },
     );
     const posted = handleProjectStatus(
-      new Request("http://127.0.0.1:3010/api/project/status", {
+      new Request("http://127.0.0.1:3011/api/project/status", {
         method: "POST",
-        headers: { host: "127.0.0.1:3010" },
+        headers: { host: "127.0.0.1:3011" },
       }),
       { status: () => payload },
     );

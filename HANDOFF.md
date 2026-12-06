@@ -148,6 +148,7 @@ only names above; never invent a folder name; a name absent from this table does
 | 4 | `http://127.0.0.1:3004` | `slopguard ui` dashboard | same check on 3004 |
 | 5 | `http://127.0.0.1:3005` | Benchmark report surface | same check on 3005 |
 | 6.4 | `http://127.0.0.1:3010` | Dashboard: Project Status tab + plain-English revamp | same check on 3010 |
+| 6.5 | `http://127.0.0.1:3011` | `/status` shell-guard state sync after the action button | same check on 3011 |
 
 One port per pass, never concurrently. `http=000` means the port is closed and teardown is confirmed;
 it is not a success signal for a running server.
@@ -754,3 +755,58 @@ find . -maxdepth 3 -name ".tmp-*" → no output
 Not verified: the Protect/Refresh buttons were rendered and asserted, never clicked in E2E, because a click
 would run a live audit and rewrite the user's real project folders. The install path itself is covered by the
 unit tests with injected temporary homes.
+
+---
+
+## 17. Pass 6.5 Execution Log — `/status` Shell-Guard State Sync
+
+Objective: stop the terminal card contradicting itself after its own button was pressed. Reported symptom:
+clicking the shell-guard button left `GIT BASH` and `POWERSHELL` reading `Off` while the button still said
+**Refresh Terminal Auto-Guard** and the status line said terminal protection was on.
+
+Pre-flight: `pwd` = `/c/Projects/slopguard`; 76 skills; `3001`–`3011` all `http=000`; `git status --short`
+empty at `d0ff9c4`.
+
+Root cause: the panel and the API disagreed about the shape of the guard status.
+
+| Layer | What it spoke | What the panel read |
+| --- | --- | --- |
+| `installShellNpmGuard()` | `bashInstalled`, `powershellProfiles`, `installed`, `writtenPaths` | — |
+| `POST /api/project/shell-guard` | forwarded the install result unchanged | `gitBashConfigured`, `powerShellConfigured` → `undefined` → rendered `Off` |
+| `ProjectStatusView` | `useState(status.shellGuard)` runs once | refreshed server props were ignored until a full reload |
+
+Delivered:
+
+| Area | Change |
+| --- | --- |
+| Mapper | `toSystemTerminalGuardStatus` in `project-status.ts`; the only translator from `ShellNpmGuardStatus` to the UI shape, shared by the status panel and the API |
+| API | `handleProjectShellGuard` maps both the `install` and the `status` branch; `writtenPaths` stays server-side |
+| Panel | `sameGuardStatus` + render-phase adoption of refreshed props, so `router.refresh()` actually updates `GIT BASH` / `POWERSHELL` |
+| Port | `DEFAULT_UI_PORT` `3011`; Playwright, `.bat`, CLI help and every unit/E2E origin follow |
+| Tests | red-first `tests/unit/project-status-guard-sync.test.ts` (3) and `tests/e2e/status-guard.spec.ts` (mocked route, real click, no reload) |
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Tests | `npx vitest run` | 208/208 in 15 files |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0 |
+| Build | `npm run build` | exit 0, `ƒ /api/project/shell-guard` present |
+| E2E | `npx playwright test` | 42/42 in 18.2 s on `127.0.0.1:3011` |
+
+Observations worth carrying into any future pass:
+
+1. A module's own return type is not an API contract. The install result carried `writtenPaths`, which is
+   useful server-side and meaningless to a browser; forwarding it unchanged also meant the two boolean names
+   the UI needs were simply absent. One explicit mapper at the boundary is cheaper than teaching every
+   consumer both vocabularies.
+2. `useState(props.x)` is a snapshot, not a binding. Any panel that calls `router.refresh()` after an action
+   must also adopt the refreshed props, or it will show pre-action values beside post-action messages.
+3. `undefined` renders as `Off` through a `boolean ? "On" : "Off"` helper, so the broken state looked
+   plausible rather than crashing — which is why the reproduction test asserts the body shape and the E2E click
+   asserts the rendered labels, not just the HTTP status.
+4. Nothing in a red-first test may depend on the developer's real home directory: the reproduction test
+   installs into a `mkdtemp` home with two injected PowerShell profile paths, and the E2E case intercepts the
+   route so no real profile is touched.
+5. `3001`–`3010` stay retired; `3011` is the only dashboard port this pass opens, and Playwright owns it.
+
+Final Git state after Pass 6.5: Pass 6.5 committed last on `main`, `git status --short` empty.

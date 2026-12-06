@@ -1,7 +1,7 @@
 # SlopGuard — Status
 
-Current pass: **Pass 6.4 — COMPLETE (dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul)**.
-Last completed pass: **Pass 6.4 — COMPLETE**.
+Current pass: **Pass 6.5 — COMPLETE (/status shell-guard state sync after the action button)**.
+Last completed pass: **Pass 6.5 — COMPLETE**.
 Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 
 ---
@@ -22,6 +22,7 @@ Package manager: `npm`. Repository root: `C:\Projects\slopguard`.
 | 6.2 | `127.0.0.1:3008` | 64 MiB packument cap for heavy packages + plain-English Step 3 error translation | `MAX_REGISTRY_RESPONSE_BYTES` `16_777_216` → `67_108_864`, pure `formatFriendlyActionError` shown in Step 3 with the raw detail underneath in muted text, `DEFAULT_UI_PORT` `3008` | A live audit of `next` no longer trips the cap, byte-limit and network errors read in plain English, 186 unit + 34 E2E green on 3008, zero inline hex |
 | 6.3 | `127.0.0.1:3009` | Zero-touch auto-guard: `npm install` shell interceptor, project `AGENTS.md` rule, package.json hook audit | Marker-bounded `npm()` guard in `.bashrc` + both PowerShell profiles, `ensureProjectAgentGuard` on 1-click protect, `pre-commit` audits a staged `package.json`, `/api/project/shell-guard`, `DEFAULT_UI_PORT` `3009` | Guard blocks a risky install before npm runs, repeat installs write no file, `AGENTS.md` notes survive, 195 unit + 36 E2E green on 3009, zero inline hex |
 | 6.4 | `127.0.0.1:3010` | Dedicated Project Status tab, plain-English telemetry revamp, clean UI overhaul | `getProjectsProtectionStatus` (hook generation, `AGENTS.md` rule, scan age, `package.json` drift), `GET /api/project/status`, `/status` cards with per-project Protect/Refresh, 5-tab plain-English navigation, revamped `/`, `/supply-chain`, `/secrets`, `/benchmark`, `DEFAULT_UI_PORT` `3010` | Every project classifies as Protected / Needs Quick Refresh / Not Protected Yet with plain-English reasons, `/status` interactive controls render at both viewports with zero console errors and zero overflow, 205 unit + 40 E2E green on 3010, zero inline hex |
+| 6.5 | `127.0.0.1:3011` | `/status` shell-guard state sync after the action button | `toSystemTerminalGuardStatus` maps the profile-level guard status into the canonical `SystemTerminalGuardStatus` for both the install and status branches of `POST /api/project/shell-guard`; `ProjectStatusView` adopts refreshed server props instead of keeping its first render, `DEFAULT_UI_PORT` `3011` | Clicking **Refresh Terminal Auto-Guard** keeps `GIT BASH: On` and `POWERSHELL: On` beside `Terminal protection is on` with no reload, red-first reproduction test and a mocked-route E2E click both green, 208 unit + 42 E2E green on 3011, zero inline hex |
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
@@ -734,3 +735,66 @@ One build failure occurred and was fixed at the cause: `/status` is a client com
 formatters from `project-status.ts`, which pulls `node:child_process`; the pure formatters moved to
 `src/lib/dashboard/plain-english.ts`. One E2E assertion failed once because `CRITICAL` is now rendered as
 “Blocked”; the assertion was corrected and the suite passed on the next run. No gate failed twice.
+
+### Pass 6.5 — COMPLETE
+
+Objective: make the `/status` terminal card agree with itself after its own button is pressed — the two
+shell labels must never read `Off` while the card says terminal protection is on.
+
+Root cause (two independent defects, both at the boundary between the guard module and the panel):
+- `installShellNpmGuard` returns `ShellNpmGuardStatus` (`bashInstalled`, `powershellProfiles`) plus
+  `writtenPaths`, and `POST /api/project/shell-guard` forwarded that body unchanged. The panel reads
+  `gitBashConfigured` / `powerShellConfigured`, so both arrived `undefined` and rendered `Off`, while
+  `installed: true` flipped the button to **Refresh Terminal Auto-Guard**.
+- `ProjectStatusView` seeded `useState(status.shellGuard)` once. `router.refresh()` re-rendered the page on
+  the server, but the initializer never re-ran, so the card kept its first-render booleans until a full
+  browser reload.
+
+Delivered:
+- `src/lib/project/project-status.ts`: new exported `toSystemTerminalGuardStatus(status)` — one canonical
+  mapper used by `getProjectsProtectionStatus` as well.
+- `src/lib/api/project-handler.ts`: both the `install` and `status` branches of `handleProjectShellGuard`
+  now answer in `SystemTerminalGuardStatus`; `writtenPaths` and `bashInstalled` no longer leak to the UI.
+- `src/components/dashboard/project-status-view.tsx`: `sameGuardStatus` + render-phase adoption of
+  refreshed props, so a server refresh replaces the stale local booleans without a reload or an effect.
+- `DEFAULT_UI_PORT` `3011`; `start-slopguard.bat`, `playwright.config.ts`, CLI help and every unit/E2E
+  origin follow.
+- New tests: `tests/unit/project-status-guard-sync.test.ts` (3 cases, written and run red first) and
+  `tests/e2e/status-guard.spec.ts` (real click on **Refresh Terminal Auto-Guard** against a mocked route,
+  asserting both labels stay `On` and the page did not reload).
+
+Red-first evidence (before the fix, `npx vitest run tests/unit/project-status-guard-sync.test.ts`):
+
+```text
+FAIL  POST /api/project/shell-guard install response > carries gitBashConfigured and powerShellConfigured
+      expected undefined to be true
+FAIL  ... > equals the status the panel re-reads on refresh, so no label can disagree
+      -   "gitBashConfigured": true      +   "bashInstalled": true, "writtenPaths": [...]
+FAIL  ... > keeps the status branch canonical as well
+      expected undefined to be true
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+```
+
+One existing assertion in `tests/unit/shell-guard.test.ts` pinned the old leaky body
+(`install.body["bashInstalled"]`). It was tightened to the canonical names, plus
+`bashInstalled` must now be `undefined` on the wire — the contract this pass changes, not a weakened test.
+
+Gate evidence:
+
+```text
+npx vitest run       → 208 passed (15 files)
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build        → BUILD_EXIT=0 (ƒ /api/project/shell-guard, ƒ /api/project/status, ƒ /status)
+npx playwright test  → 42 passed (18.2s) on http://127.0.0.1:3011
+  ok 21 [desktop] › refreshing the terminal auto-guard keeps Git Bash and PowerShell On
+  ok 42 [mobile]  › refreshing the terminal auto-guard keeps Git Bash and PowerShell On
+ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3011            → http=000 on every port after teardown
+```
+
+Not verified: the click was exercised only against a mocked `/api/project/shell-guard` response, so no real
+`~/.bashrc` or PowerShell profile was written. The install path itself remains covered by the unit tests
+with injected temporary homes.

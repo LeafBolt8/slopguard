@@ -14,15 +14,15 @@ import {
 } from "@/lib/project/shell-guard";
 import { installPreCommitHook } from "@/lib/secrets/hook-installer";
 
-const ENDPOINT = "http://127.0.0.1:3010/api/project/shell-guard";
-const LOCAL_ORIGIN = "http://127.0.0.1:3010";
+const ENDPOINT = "http://127.0.0.1:3011/api/project/shell-guard";
+const LOCAL_ORIGIN = "http://127.0.0.1:3011";
 
 let sandbox = "";
 
 function shellGuardRequest(
   options: { origin?: string; contentType?: string | null; body?: string; method?: string } = {},
 ): Request {
-  const headers: Record<string, string> = { host: "127.0.0.1:3010" };
+  const headers: Record<string, string> = { host: "127.0.0.1:3011" };
 
   if (options.origin !== undefined) {
     headers["origin"] = options.origin;
@@ -188,9 +188,14 @@ describe("handleProjectShellGuard", () => {
       { install: () => INSTALLED_STATUS },
     );
 
+    // The HTTP body is `SystemTerminalGuardStatus`, the shape the `/status`
+    // panel renders; the profile-level `bashInstalled` name stays internal.
     expect(status.status).toBe(200);
     expect(status.body["installed"]).toBe(true);
+    expect(status.body["gitBashConfigured"]).toBe(true);
+    expect(status.body["powerShellConfigured"]).toBe(false);
     expect(install.status).toBe(200);
-    expect(install.body["bashInstalled"]).toBe(true);
+    expect(install.body["gitBashConfigured"]).toBe(true);
+    expect(install.body["bashInstalled"]).toBeUndefined();
   });
 });

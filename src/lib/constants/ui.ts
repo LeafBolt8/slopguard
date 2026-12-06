@@ -8,7 +8,7 @@
 
 export const UI_HOST = "127.0.0.1";
 
-export const DEFAULT_UI_PORT = 3010;
+export const DEFAULT_UI_PORT = 3011;
 
 /** The launcher opens the dashboard in the default browser unless `--no-open`. */
 export const DEFAULT_OPEN_BROWSER = true;

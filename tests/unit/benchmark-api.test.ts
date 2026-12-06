@@ -10,15 +10,15 @@ import { runBenchmark } from "@/lib/benchmark/runner";
 import { readAuditStore } from "@/lib/store/audit-store";
 import type { BenchmarkSummary } from "@/types/slopguard";
 
-const ENDPOINT = "http://127.0.0.1:3010/api/benchmark/run";
-const LOCAL_ORIGIN = "http://127.0.0.1:3010";
+const ENDPOINT = "http://127.0.0.1:3011/api/benchmark/run";
+const LOCAL_ORIGIN = "http://127.0.0.1:3011";
 
 let workDirectory = "";
 
 function postRequest(
   options: { origin?: string; body?: string; method?: string; contentType?: string | null } = {},
 ): Request {
-  const headers: Record<string, string> = { host: "127.0.0.1:3010" };
+  const headers: Record<string, string> = { host: "127.0.0.1:3011" };
 
   if (options.origin !== undefined) {
     headers["origin"] = options.origin;
@@ -83,8 +83,8 @@ describe("isLoopbackRequest", () => {
   });
 
   it("accepts the localhost and IPv6 loopback spellings", () => {
-    const localhost = new Request("http://localhost:3010/api/audit", { headers: { host: "localhost:3010" } });
-    const ipv6 = new Request("http://[::1]:3010/api/audit", { headers: { host: "[::1]:3010" } });
+    const localhost = new Request("http://localhost:3011/api/audit", { headers: { host: "localhost:3011" } });
+    const ipv6 = new Request("http://[::1]:3011/api/audit", { headers: { host: "[::1]:3011" } });
 
     expect(isLoopbackRequest(localhost)).toBe(true);
     expect(isLoopbackRequest(ipv6)).toBe(true);

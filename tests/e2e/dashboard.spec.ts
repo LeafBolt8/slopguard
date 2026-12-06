@@ -8,7 +8,7 @@ import type { AuditStore, SupplyChainScanRecord } from "../../src/types/slopguar
 
 const AUDIT_FILE = join(process.cwd(), ".slopguard", "audit.json");
 
-const LOCAL_ORIGIN = "http://127.0.0.1:3010";
+const LOCAL_ORIGIN = "http://127.0.0.1:3011";
 const XSS_IMAGE = '<img src=x onerror=alert(1)>';
 const XSS_SCRIPT = '"><script>alert(1)</script>';
 const RAW_GITHUB_TOKEN = "ghp_9f8e7d6c5b4a39281706f5e4d3c2b1a0987654";

@@ -21,7 +21,10 @@ import {
   ProjectActionError,
   type ExecuteProjectActionInput,
 } from "@/lib/project/project-actions";
-import { getProjectsProtectionStatus } from "@/lib/project/project-status";
+import {
+  getProjectsProtectionStatus,
+  toSystemTerminalGuardStatus,
+} from "@/lib/project/project-status";
 import type {
   DiscoveredProject,
   ProjectActionResult,
@@ -147,15 +150,18 @@ export async function handleProjectShellGuard(
   }
 
   try {
+    // Both branches answer in `SystemTerminalGuardStatus`: the install result
+    // carries `writtenPaths`, and neither shape names `gitBashConfigured`, so
+    // the UI's two shell labels read `Off` from an unmapped body.
     if (action === "install") {
       const install = options.install ?? (() => installShellNpmGuard());
 
-      return { status: HTTP_OK, body: { ...install() } };
+      return { status: HTTP_OK, body: { ...toSystemTerminalGuardStatus(install()) } };
     }
 
     const status = options.status ?? (() => getShellNpmGuardStatus());
 
-    return { status: HTTP_OK, body: { ...status() } };
+    return { status: HTTP_OK, body: { ...toSystemTerminalGuardStatus(status()) } };
   } catch (error) {
     return refused(
       HTTP_INTERNAL_ERROR,
