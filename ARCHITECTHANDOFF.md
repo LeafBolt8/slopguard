@@ -5,12 +5,14 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 7 complete — re-baseline delta (product spec, threat model, architecture lock, log
-rotation, pinned skill audit). Authoritative for the whole roadmap and for handover.
+Document status: Pass 7.5 complete — read-only Windows 11 environment spike. Pass 7 re-baselined the
+product spec, threat model, architecture lock, log rotation and pinned skill audit. Authoritative for
+the whole roadmap and for handover.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
-commit `7cb30cf`. Pass 7 changes documentation, skills and archive only: no `package.json`, `src/`,
-`tests/`, `playwright.config.ts`, `next.config.*` or `benchmarks/baseline.json` edit.
+commit `7cb30cf`. Pass 7 and Pass 7.5 change documentation, skills and archive only: no `package.json`,
+`src/`, `tests/`, `playwright.config.ts`, `next.config.*` or `benchmarks/baseline.json` edit. Pass 7.5
+measured the host without mutating it; the numbers and their consequences are Section H.
 
 ---
 
@@ -64,7 +66,8 @@ against invariants, rejects work that fails a gate, and locks the next pass.
 creates files, runs `npm`/`git`/`npx` commands, runs the Vitest and Playwright gates, performs the
 Playwright UI audit where a pass requires it, records measured evidence verbatim, and updates
 `ARCHITECTHANDOFF.md`, `STATUS.md` and `HANDOFF.md` at the end of every pass. Historical logs live in
-`PASS_ARCHIVE.md`; the active window keeps the last three passes only.
+`PASS_ARCHIVE.md`; the active window keeps the last three passes only. When every gate is green, Iniesta
+commits on `main` and then pushes automatically — see the mandatory auto-push rule in A.5.
 
 **Cold-start sequence for any new session (run in this order):**
 1. Read `ARCHITECTHANDOFF.md` Sections A–E, then `STATUS.md`, then `HANDOFF.md`, then `THREAT_MODEL.md`.
@@ -75,6 +78,8 @@ Playwright UI audit where a pass requires it, records measured evidence verbatim
 4. Re-run the verification gates for the current pass before writing code. A pass that cannot reproduce
    its own gates is not complete.
 5. Never begin a pass while the previous pass row is not `COMPLETE`.
+6. After a pass's gates pass and its commit exists, push `main` and any unpushed tags before reporting.
+   The A.5 auto-push rule is mandatory, and it never applies to a failed gate or a halted pass.
 
 ### A.2 Locked 26-Pass Rolling-Wave Roadmap
 
@@ -107,6 +112,10 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 19–21 | 3027–3029 | Module 5 `mail` (Email Checker) | RFC 2047/2231 MIME parser; top-MTA `Authentication-Results` trust boundary; pinned Public Suffix List DMARC org-domain alignment; UTS #39 confusable URL and redirect unwrapper; HTML mismatch checks; attachments piped through `drop.scanBuffer`; CLI `inspect <file.eml>`; zero-jargon UI workbench; E2E |
 | 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
+
+**Pass status.** Pass 7.5 (`127.0.0.1:3013`) is `COMPLETE`; its measured values and architectural
+consequences are Section H. **Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is `LOCKED`
+and is the next pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -350,6 +359,22 @@ A retry that changes the command counts as a new attempt and resets nothing.
 5. Specifications state acceptance as literal commands plus expected observable output.
 6. Evidence over assertion: a pass is complete only when its gate output is pasted verbatim into
    `STATUS.md`.
+
+**Mandatory auto-push after a verified pass commit (standing rule).** Verification does not end at the
+commit. Once a pass has produced every gate result green and created its commit on `main`, Iniesta runs
+`git push origin main` and, if unpushed tags exist, `git push origin --tags`, then pastes the verbatim
+push output and the post-push `git status --short --branch` line showing `Your branch is up to date with
+'origin/main'`.
+
+1. The push happens in the same pass, without asking again: the executor prompt for every pass carries
+   this authorisation, and a pass left ahead of `origin/main` is not handable.
+2. Never push when any gate failed, when a gate result is missing, or when a 2-Strike halt is in force.
+   A halt ends the pass with a local commit unpushed and a halt report; Xavi decides what happens next.
+3. Push only `main` and tags. No force-push, no `--force-with-lease`, no branch deletion, no remote
+   configuration change.
+4. If the push is rejected (non-fast-forward), stop and report verbatim. Do not merge, rebase or pull to
+   make it fit.
+5. Record the pushed SHA and the push output in `STATUS.md` and in the pass log in `HANDOFF.md`.
 
 ---
 
@@ -717,21 +742,23 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 7 — Re-Baseline Delta: Zero-Jargon Product Spec, Threat Model, Architecture Lock, Log Rotation & Pinned Skill Audit |
+| Pass | 7.5 — Read-Only Windows 11 Environment Spike |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T22:40:00Z` (local `2026-12-06 14:40:00 MPST`) |
+| Completion timestamp | `2026-12-06T23:35:00Z` (local `2026-12-06 15:35:00 MPST`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | Module 1 history unchanged: `7ab2100`, `b1de176`, `dbd174f`, `68d8bba`, `e6f4132`, `1dc7cdb`, `22bfcaa`, `d0ff9c4`, `7cb30cf`; Pass 7 committed on top |
+| Git state | `7cb30cf` (Pass 6.5) → `0138ab2` (Pass 7) → Pass 7.5 commit on `main`; both pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
-| Package manager | `npm` — locked for all passes |
-| Node.js / npm / Git | `v24.22.0` / `11.19.1` / `2.56.0.windows.2` |
+| Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
+| Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
+| Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Module 1 tests | 208 Vitest passing in 15 files; 42 Playwright passing; both untouched in Pass 7 |
-| Port | `127.0.0.1:3012` reserved for Pass 7; no server started; `3001–3012` all `http=000` |
+| Module 1 tests | 208 Vitest passing in 15 files; untouched in Pass 7 and Pass 7.5 |
+| Port | `127.0.0.1:3013` reserved for Pass 7.5; no server started; `3001–3013` all `http=000` |
+| Next pass | **Pass 8a — Core Contracts & Security Kernels, `127.0.0.1:3014`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 7 gate evidence:** recorded in `STATUS.md` §4 and repeated verbatim in the Pass 7 execution log in
-`HANDOFF.md` §18.
+**Pass 7.5 gate evidence:** recorded in `STATUS.md` §5 and repeated verbatim in the Pass 7.5 execution
+log in `HANDOFF.md` §10. Pass 7 evidence remains in `STATUS.md` §4 and `HANDOFF.md` §9.
 
 ---
 
@@ -794,3 +821,150 @@ Deviations, recorded rather than hidden:
    example and a documented zero-width-space technique in the skill-scanner's own injection reference.
    No executable script contains one. The gate result is reported as `SKILL_UNICODE_EXECUTABLE_CLEAN`
    with the exact sites listed, never as a bare "clean".
+
+---
+
+## Section H — Pass 7.5: Read-Only Windows 11 Environment Spike
+
+Pass 7.5 exists to replace assumptions about the host with measurements. Passes 8b and 8c both depend on
+facts that no document had recorded: whether the in-box compiler still caps at C# 5, whether Smart App
+Control is enforcing, whether Defender quarantines a freshly compiled unsigned `winexe`, how expensive a
+PowerShell cold start actually is, where the user's PowerShell profile lives on a OneDrive-redirected
+machine, and which `node.exe` a launcher would find.
+
+**Method.** One PowerShell script (`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File`), read-only
+except for a GUID-named folder under `[System.IO.Path]::GetTempPath()`. The probe source, the compiled
+`wg_probe.exe`, both compiler transcripts and the profile dump were written only inside that folder, and
+the folder was removed in a `finally` block: `PROBE_TEMP_CLEANED=YES`. No registry write, no service, no
+install, no `$PROFILE` write, no Git hook, no Defender exclusion, and nothing written to
+`%LOCALAPPDATA%\WonderGuard\` (which does not exist yet).
+
+### H.1 Measured Values (verbatim from the probe)
+
+| Measurement | Value |
+| --- | --- |
+| Host OS | `Microsoft Windows 11 Pro`, `10.0.26300.0` |
+| Windows PowerShell | `5.1.26100.9818`, `Desktop` edition, `C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe` |
+| `pwsh.exe` | absent (`PWSH_PRESENT=NO`) |
+| `csc.exe` path | `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, `CSC_EXISTS=True` |
+| `csc.exe` FileVersion | `14.8.10001.0 built by: bd501acdc000004` |
+| C# language ceiling | `/langversion:?` → `error CS1617: Invalid option '?' for /langversion; must be ISO-1, ISO-2, 3, 4, 5 or Default` (exit `1`) |
+| C# 5 compile | `/nologo /target:winexe /warnaserror /langversion:5` → exit `0`, no stdout, no stderr |
+| Compile wall time | `1018 ms` for a 20-line C# 5 `winexe` |
+| Output binary | `wg_probe.exe`, `3584` bytes |
+| `.NET SDK` | `dotnet.exe` present at `C:\Program Files\dotnet\dotnet.exe`; `dotnet --version` → `No .NET SDKs were found` |
+| Smart App Control | key `HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy` exists; `VerifiedAndReputablePolicyState=0` (Off); `SAC_PreviousState=1`; `EmodePolicyRequired=0`; `SkuPolicyRequired=0`; `SAC_EnforcementReason=0` |
+| Defender posture | `RealTimeProtectionEnabled=True`, `BehaviorMonitorEnabled=True`, `AntivirusEnabled=True`, `AMServiceEnabled=True`, engine `1.1.26100.4`, signatures `1.463.624.0` (2026-12-06 00:05:04) |
+| Tamper protection | `TamperProtection` property **does not exist** on this build; the real field is `IsTamperProtected=True` |
+| Defender reaction | SHA-256 before = after = `5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56`; `PROBE_RUN_EXIT=0` inside the 5 s budget; `PROBE_STILL_PRESENT_AFTER_RUN=True` — **not quarantined** |
+| PowerShell cold start (5×) | `1010, 1004, 1004, 1003, 1003` ms — min `1003`, median `1004`, max `1010` |
+| `$PROFILE.CurrentUserCurrentHost` | `C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` — `EXISTS=False`, `ONEDRIVE=YES` |
+| `$PROFILE.CurrentUserAllHosts` | `C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\profile.ps1` — `EXISTS=False`, `ONEDRIVE=YES` |
+| `$PROFILE.AllUsersCurrentHost` | `C:\Windows\System32\WindowsPowerShell\v1.0\Microsoft.PowerShell_profile.ps1` — `EXISTS=False`, not OneDrive |
+| `$PROFILE.AllUsersAllHosts` | `C:\Windows\System32\WindowsPowerShell\v1.0\profile.ps1` — `EXISTS=False`, not OneDrive |
+| Execution policy | `MachinePolicy Undefined`, `UserPolicy Undefined`, `Process Bypass`, `CurrentUser RemoteSigned`, `LocalMachine Undefined` |
+| `node.exe` | `C:\Program Files\nodejs\node.exe`, `v24.22.0` |
+
+Verbatim probe output, unedited:
+
+```text
+PS_VERSION=5.1.26100.9818
+PS_EDITION=Desktop
+CSC_PATH=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+CSC_EXISTS=True
+CSC_FILE_VERSION=14.8.10001.0 built by: bd501acdc000004
+CSC_LANGVERSION_PROBE_EXIT=1
+warning CS2008: No source files specified
+error CS1617: Invalid option '?' for /langversion; must be ISO-1, ISO-2, 3, 4, 5 or Default
+CSC_COMPILE_MS=1018
+CSC_COMPILE_EXIT=0
+CSC_OUTPUT_EXISTS=True
+DOTNET_PRESENT=YES
+SAC_POLICY_KEY_EXISTS=True
+VERIFIED_AND_REPUTABLE_POLICY_STATE=0
+SAC_POLICY_PROPERTIES=EmodePolicyRequired=0; SkuPolicyRequired=0; VerifiedAndReputablePolicyState=0; SAC_PreviousState=1; SAC_EnforcementReason=0
+MP_STATUS=OK
+RealTimeProtectionEnabled=True
+BehaviorMonitorEnabled=True
+AntivirusEnabled=True
+TamperProtection=
+AMServiceEnabled=True
+PROBE_SHA256_BEFORE=5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56
+PROBE_SIZE_BYTES=3584
+PROBE_RUN_TIMED_OUT=NO
+PROBE_RUN_EXIT=0
+PROBE_STILL_PRESENT_AFTER_RUN=True
+PROBE_SHA256_AFTER=5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56
+PS_COLD_START_SAMPLE_1_MS=1010
+PS_COLD_START_SAMPLE_2_MS=1004
+PS_COLD_START_SAMPLE_3_MS=1004
+PS_COLD_START_SAMPLE_4_MS=1003
+PS_COLD_START_SAMPLE_5_MS=1003
+PS_COLD_START_MIN_MS=1003
+PS_COLD_START_MEDIAN_MS=1004
+PS_COLD_START_MAX_MS=1010
+PROFILE_PATH=C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1 EXISTS=False ONEDRIVE=YES
+PROFILE_PATH=C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\profile.ps1 EXISTS=False ONEDRIVE=YES
+PROFILE_PATH=C:\Windows\System32\WindowsPowerShell\v1.0\Microsoft.PowerShell_profile.ps1 EXISTS=False ONEDRIVE=NO
+PROFILE_PATH=C:\Windows\System32\WindowsPowerShell\v1.0\profile.ps1 EXISTS=False ONEDRIVE=NO
+PWSH_PRESENT=NO
+        Scope ExecutionPolicy
+MachinePolicy       Undefined
+   UserPolicy       Undefined
+      Process          Bypass
+  CurrentUser    RemoteSigned
+ LocalMachine       Undefined
+NODE_PATH=C:\Program Files\nodejs\node.exe
+NODE_VERSION=v24.22.0
+PROBE_TEMP_CLEANED=YES
+```
+
+Two readings in that block are easy to misread and are therefore annotated here:
+
+1. **`Process Bypass` is the probe's own scope, not the machine's.** The block was produced by a
+   `powershell.exe ... -ExecutionPolicy Bypass -File` invocation, so the process scope necessarily reads
+   `Bypass`. The persisted, user-controlled policy is `CurrentUser RemoteSigned`, with `LocalMachine`,
+   `MachinePolicy` and `UserPolicy` all `Undefined`.
+2. **`TamperProtection` is empty because the property is absent, not because it is off.** A follow-up
+   query returned `TAMPER_PROP_EXISTS=False`, `IS_TAMPER_PROTECTED_EXISTS=True`,
+   `IS_TAMPER_PROTECTED=True`. A `doctor` check that reads `TamperProtection` would report a false
+   "unknown" on this build.
+
+### H.2 Architectural Consequences
+
+**For Pass 8b — `wonderguard doctor`, the profile guard and migration.**
+
+| Measurement | Consequence |
+| --- | --- |
+| Both user profiles are under `OneDrive\Documents\WindowsPowerShell` and neither exists | `doctor` must resolve `$PROFILE.CurrentUserCurrentHost` at runtime rather than assume `%USERPROFILE%\Documents`. Adding a guard block must create the directory and file if absent, and must record both in `install-manifest.json` as `file` entries so `uninstall --dry-run` can undo exactly that |
+| `ONEDRIVE=YES` on both user profiles | A profile inside a synced folder can be unavailable on demand-offline, can be locked during sync, and can be rewritten by another machine. The guard block must be an idempotent, sentinel-delimited block written with the same `EPERM`/`EBUSY` backoff as every other store, and a failed write must surface as `Needs Quick Setup` with the OneDrive path named — never as success. `doctor` reports the redirection as a fact, not a warning |
+| `CurrentUser RemoteSigned`, everything else `Undefined` | `RemoteSigned` runs local unsigned scripts and blocks downloaded ones. Any helper script Wonder Guard ships must be written locally (so it is not MOTW-tagged), and `doctor` must report the effective policy per scope and whether a helper script would actually run. Do not set or relax policy from the product; report it |
+| PowerShell cold start ≈ `1004 ms` median | A guard implemented as "ask PowerShell on every shell start" adds a full second to every terminal window. The npm guard must stay a shell function with no PowerShell round trip on the hot path, and any status read that does need PowerShell must be cached in `runtime-state.json` with a freshness window |
+| `node.exe` at an absolute path, `v24.22.0` | The launcher spawns `C:\Program Files\nodejs\node.exe` resolved by absolute path (or by an explicit, validated lookup), never through a shell, and `doctor` reports the resolved path plus version. A missing or older `node.exe` is a `Needs Quick Setup` row |
+| `dotnet.exe` present with **no SDK** | Nothing in the product may depend on `dotnet build`, `dotnet publish` or an SDK-style project. `doctor` must not treat the presence of `dotnet.exe` as a usable toolchain |
+
+**For Pass 8c — `WonderGuard.exe` and `wg-helper.exe`.**
+
+| Measurement | Consequence |
+| --- | --- |
+| `/langversion:?` lists `ISO-1, ISO-2, 3, 4, 5 or Default` | C# 5 is the hard ceiling of the in-box compiler on this host. The B.6 rule (no `async`/`await`, no interpolation, no `?.`, no expression-bodied members, no `nameof`) is enforced by the toolchain, not just by review: `/langversion:5` fails the build on any of them |
+| Compile exit `0` with `/nologo /target:winexe /warnaserror /langversion:5` | These are the exact build flags for both binaries. `/warnaserror` stays: a warning in a launcher is a defect. Build time ≈ `1 s` per binary, so a from-source build in CI or on first run is cheap |
+| `wg_probe.exe` = `3584` bytes, ran exit `0`, hash unchanged, still present after 1.5 s | A small locally compiled unsigned `winexe` was neither blocked nor quarantined on this host, with real-time protection and behaviour monitoring on. This is one sample on one machine — it is evidence that the build-and-run loop works here, not a guarantee for a launcher that opens sockets, starts a child process and writes a JSONL store |
+| Smart App Control `VerifiedAndReputablePolicyState=0` | SAC is Off on this host, so no reputation prompt was exercised. A machine with SAC in Enforcement (`1`) may block an unsigned, low-reputation launcher outright. The install path must therefore degrade with a plain-English `Needs Quick Setup`/`Action Needed` message naming Smart App Control, rather than a silent failure to start — and Pass 8c cannot claim SAC compatibility from this spike |
+| `IsTamperProtected=True` | Defender's own settings are protected. The product must never attempt to change Defender configuration, add exclusions or disable a feature; the threat model already forbids it, and on this host it would fail anyway |
+| `pwsh` absent | The launcher and helper target Windows PowerShell 5.1 and the .NET Framework compiler only. No PowerShell 7 syntax (`??`, `?:`, `-Parallel`) in any shipped script |
+
+### H.3 What This Spike Does Not Establish
+
+1. **No SAC-enforcement behaviour was observed.** SAC is Off here; a machine in Enforcement or Evaluation
+   may block the launcher. Pass 8c must state this and handle the failure explicitly.
+2. **One Defender sample, one moment.** A single 3.5 KB unsigned `winexe` was not quarantined. A launcher
+   that starts a child server, binds a socket and writes into `%LOCALAPPDATA%` is a different behaviour
+   profile and was deliberately not built in a read-only pass.
+3. **No PowerShell profile was written.** The `OneDrive` handling above is a design consequence of a path
+   and an existence flag, not a tested write. Pass 8b must test the write against a `mkdtemp` home, never
+   the real profile.
+4. **Cold start measured with `-NoProfile` only.** A profile-hosted machine will be slower; the `1004 ms`
+   figure is the floor, not the typical case.
+5. **Nothing was measured under elevation.** The product never asks for elevation, and the probe did not
+   run elevated.

@@ -7,8 +7,9 @@ This file holds the operating rules for whoever picks up the terminal next, plus
 Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff (Windows 11 Terminal
 Executor) runs commands, gates, UI audits where required, and document updates.
 
-Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The active window keeps Pass 6.4, Pass 6.5 and
-Pass 7 only; when Pass 8a completes, Pass 6.4 moves to the archive.
+Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The active window keeps Pass 6.4, Pass 6.5,
+Pass 7 and Pass 7.5; when Pass 8a completes, Pass 6.4 moves to the archive. Pass 7.5 is `COMPLETE` and
+**Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is the next `LOCKED` pass**.
 
 ---
 
@@ -22,8 +23,10 @@ Pass 7 only; when Pass 8a completes, Pass 6.4 moves to the archive.
 | Node.js | `v24.22.0` |
 | npm | `11.19.1` |
 | Git | `2.56.0.windows.2` |
-| PowerShell | `5.1.26100.9818`, invoked as `powershell.exe -NoProfile -Command` |
-| C# compiler | `csc.exe` v4.0.30319, `-langversion:5` (C# 5 only) |
+| PowerShell | `5.1.26100.9818`, invoked as `powershell.exe -NoProfile -Command`; cold start ≈ `1004 ms` median (`-NoProfile`, measured Pass 7.5) |
+| C# compiler | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), `-langversion:5` (C# 5 only; the compiler lists `ISO-1, ISO-2, 3, 4, 5 or Default`) |
+| .NET SDK | **none.** `dotnet.exe` exists, `dotnet --version` reports no SDKs. Never depend on `dotnet build` |
+| `node.exe` | `C:\Program Files\nodejs\node.exe`, `v24.22.0` — spawn by absolute path, never via a shell |
 | Telemetry | `$env:DISABLE_TELEMETRY = "1"` on every `npx skills` invocation |
 | Machine-wide state | `%LOCALAPPDATA%\WonderGuard\` — `findings.jsonl`, `runtime-state.json`, `install-manifest.json`, `baselines\` |
 | Per-repo `slop` state | `<repo>\.wonderguard\` (legacy `<repo>\.slopguard\audit.json` read once and migrated copy-verify) |
@@ -58,6 +61,16 @@ Local storage rules:
    teardown, never as a success signal.
 9. C# sources are C# 5: no `async`/`await`, no string interpolation, no `?.`, no expression-bodied
    members, no `nameof`, no NuGet dependency.
+10. **Mandatory auto-push after a verified pass commit.** Once every gate for a pass is green and the
+    commit exists on `main`, run `git push origin main`, then `git push origin --tags` if unpushed tags
+    exist, and paste the verbatim push output plus `git status --short --branch` showing
+    `Your branch is up to date with 'origin/main'`. Never push when a gate failed, when a gate result is
+    missing, or when a 2-Strike halt is in force. Push `main` and tags only: no force-push, no branch
+    deletion, no remote change, and on a non-fast-forward rejection stop and report verbatim. A pass left
+    ahead of `origin/main` is not handable.
+11. Never write to the user's real `$PROFILE`. Pass 7.5 measured both user profiles inside
+    `OneDrive\Documents\WindowsPowerShell`, and neither exists yet; any profile test uses an injected
+    `mkdtemp` home.
 
 ## 3. Verified Skill Usage Matrix
 
@@ -331,3 +344,78 @@ Observations worth carrying into Pass 7.5 and 8a:
    attack. Report both, and keep the raw per-skill hashes so the exception cannot silently grow.
 4. `ARCHITECTHANDOFF.md` is now the only place the roadmap is defined; `STATUS.md` and `HANDOFF.md`
    mirror it. If a later pass changes a port, all three change in the same commit.
+
+## 10. Pass 7.5 Execution Log — Read-Only Windows 11 Environment Spike
+
+Objective: replace assumptions about the host with measurements, because Pass 8b (`doctor`, profile
+checks) and Pass 8c (`csc.exe` build flags, direct `node.exe` spawn) both depend on facts no document
+held. Read-only by construction: no `package.json`, `src/`, `tests/`, config, `benchmarks/baseline.json`
+or `README.md` edit; no `$PROFILE` write, no registry write, no Git hook, no Defender exclusion, nothing
+written to `%LOCALAPPDATA%\WonderGuard\`.
+
+Pre-flight: `pwd` = `/c/Projects/wonderguard`; `main` at `0138ab2`, ahead of `origin/main` by one;
+`git status --short` empty; `core.autocrlf=false`; `core.eol=lf`; `3001`–`3013` all `http=000`; no
+`.tmp-*`. Host: Microsoft Windows 11 Pro `10.0.26300.0`.
+
+Method: one `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File` script. Every
+generated artifact (probe source, `wg_probe.exe`, compiler transcripts, profile dump) was written inside
+a GUID-named folder under `[System.IO.Path]::GetTempPath()` and removed in a `finally` block.
+
+Measured, in full in `ARCHITECTHANDOFF.md` Section H:
+
+- `csc.exe` exists at `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, FileVersion
+  `14.8.10001.0`; `/langversion:?` answers `must be ISO-1, ISO-2, 3, 4, 5 or Default`, so C# 5 is the
+  in-box ceiling rather than a convention.
+- A C# 5 `winexe` compiled with `/nologo /target:winexe /warnaserror /langversion:5` in `1018 ms`,
+  exit `0`, no diagnostics, `3584` bytes.
+- Smart App Control is **Off**: `VerifiedAndReputablePolicyState=0` (`SAC_PreviousState=1`). Defender is
+  fully on: real-time `True`, behaviour monitor `True`, antivirus `True`, engine `1.1.26100.4`,
+  signatures `1.463.624.0`. `TamperProtection` is absent on this build; `IsTamperProtected=True`.
+- Defender did not touch the compiled binary: SHA-256
+  `5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56` before and after, run exit `0`
+  inside the 5 s budget, file still present after 1.5 s.
+- PowerShell cold start, five samples: `1010, 1004, 1004, 1003, 1003` ms — min `1003`, median `1004`,
+  max `1010`.
+- `$PROFILE.CurrentUserCurrentHost` and `.CurrentUserAllHosts` both resolve under
+  `C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\` and neither file exists. Both `AllUsers`
+  profiles are under `C:\Windows\System32\WindowsPowerShell\v1.0\` and also absent. `pwsh` is not
+  installed.
+- Execution policy: `CurrentUser RemoteSigned`; `LocalMachine`, `MachinePolicy` and `UserPolicy`
+  `Undefined`. The `Process Bypass` row in the probe output is the probe's own `-ExecutionPolicy Bypass`
+  invocation, not the machine's policy.
+- `node.exe` resolves to `C:\Program Files\nodejs\node.exe`, `v24.22.0`. `dotnet.exe` exists but has
+  **no SDK** (`dotnet --version` → `No .NET SDKs were found`).
+
+Consequences written into `ARCHITECTHANDOFF.md` H.2: `doctor` must resolve the OneDrive-redirected
+profile at runtime and treat a missing profile as creatable and reversible; the npm guard must not spend
+a second per shell start on a PowerShell round trip; the launcher spawns `node.exe` by absolute path with
+no shell; the C# build uses the in-box compiler with `/langversion:5` and `/warnaserror`; SAC enforcement
+is **not** verified and Pass 8c must handle a blocked launch in plain English instead of claiming support.
+
+Gate evidence:
+
+```text
+PROBE_TEMP_CLEANED=YES
+NO_PROBE_TEMP_DIR_REMAINS
+grep -nE "^## Section [A-Z]" ARCHITECTHANDOFF.md → Sections A–H present
+unfinished-work marker sweep             → ZERO_PLACEHOLDERS_CONFIRMED
+find . -maxdepth 3 -name ".tmp-*"        → no output
+3001–3013                                → http=000
+git diff --stat 0138ab2 -- package.json src tests playwright.config.ts next.config.ts benchmarks/baseline.json
+                                          → no output
+npx vitest run                           → 208 passed (15 files), exit 0
+```
+
+Final Git state: Pass 7.5 committed on `main` on top of `0138ab2`; `git status --short` empty; `main`
+pushed to `origin/main` together with the previously unpushed Pass 7 commit, and
+`git status --short --branch` reports `Your branch is up to date with 'origin/main'`.
+
+Observations worth carrying into Pass 8a and 8b:
+1. A probe that reports a measurement is not automatically reporting a meaning. `Process Bypass` and an
+   empty `TamperProtection` both looked like findings until they were explained; both were re-queried
+   before being written down.
+2. Read-only is a property of the whole script, not of the commands in it. The compile step wrote five
+   files, all of them inside the temp folder, and the cleanup assertion (`PROBE_TEMP_CLEANED=YES` plus a
+   `$TEMP` listing) is what makes the claim checkable.
+3. A `RemoteSigned` user policy plus `OneDrive`-hosted profile paths is the normal Windows 11 home
+   configuration, not an edge case. Pass 8b's `doctor` treats it as the default case.

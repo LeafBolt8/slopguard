@@ -1,8 +1,8 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 7 — COMPLETE (Re-Baseline Delta: zero-jargon spec, threat model, architecture lock,
-log rotation and pinned skill audit)**.
-Last completed pass: **Pass 7 — COMPLETE**.
+Current pass: **Pass 7.5 — COMPLETE (Read-Only Windows 11 Environment Spike)**.
+Last completed pass: **Pass 7.5 — COMPLETE**.
+Next pass: **Pass 8a — Core Contracts & Security Kernels, `127.0.0.1:3014`, `LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -29,8 +29,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 6.4 | 3010 | Project Status tab and plain-English revamp | `COMPLETE` |
 | 6.5 | 3011 | `/status` shell-guard state sync | `COMPLETE` |
 | 7 | 3012 | Re-baseline delta: PRD, threat model, roadmap lock, archive, skill audit | `COMPLETE` |
-| 7.5 | 3013 | Read-only Windows 11 environment spike | `LOCKED` |
-| 8a | 3014 | Core contracts and security kernels | `LOCKED` |
+| 7.5 | 3013 | Read-only Windows 11 environment spike | `COMPLETE` |
+| 8a | 3014 | Core contracts and security kernels | `LOCKED` — next |
 | 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `LOCKED` |
 | 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `LOCKED` |
 | 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` |
@@ -92,6 +92,33 @@ Delivered:
 Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.config.*`,
 `benchmarks/baseline.json`, `README.md`, `eslint.config.mjs`, `tsconfig.json`.
 
+### Pass 7.5 — Read-Only Windows 11 Environment Spike
+
+Delivered: measured host facts in `ARCHITECTHANDOFF.md` Section H and pass log in `HANDOFF.md` §10. No
+application file, config, `README.md`, host profile, registry key, Git hook or Defender setting was
+changed; the probe's only writes were five generated files inside a GUID-named `$env:TEMP` folder that was
+removed in a `finally` block.
+
+| Measurement | Result |
+| --- | --- |
+| `csc.exe` | `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, FileVersion `14.8.10001.0` |
+| C# ceiling | `/langversion:?` → `must be ISO-1, ISO-2, 3, 4, 5 or Default` (C# 5) |
+| C# 5 build | `/nologo /target:winexe /warnaserror /langversion:5` → exit `0`, `1018 ms`, `3584` bytes |
+| Smart App Control | `VerifiedAndReputablePolicyState=0` (Off), `SAC_PreviousState=1` |
+| Defender | real-time `True`, behaviour monitor `True`, antivirus `True`, engine `1.1.26100.4`; `TamperProtection` absent, `IsTamperProtected=True` |
+| Defender reaction | SHA-256 unchanged before/after, run exit `0`, not quarantined |
+| PowerShell cold start | `1010, 1004, 1004, 1003, 1003` ms; min `1003`, median `1004`, max `1010` |
+| `$PROFILE` (user) | `C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\{Microsoft.PowerShell_profile.ps1,profile.ps1}`, both `EXISTS=False`, both OneDrive-redirected |
+| Execution policy | `CurrentUser RemoteSigned`; `LocalMachine`/`MachinePolicy`/`UserPolicy` `Undefined` |
+| `node.exe` | `C:\Program Files\nodejs\node.exe`, `v24.22.0`; `dotnet.exe` present with **no SDK** |
+
+Unlocks: Pass 8b (`doctor` execution-policy and OneDrive profile checks; no PowerShell round trip on the
+shell guard's hot path) and Pass 8c (in-box `csc.exe` C# 5 flags; direct absolute-path `node.exe` spawn;
+SAC enforcement explicitly unverified).
+
+Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.config.*`,
+`benchmarks/baseline.json`, `README.md`.
+
 ---
 
 ## 3. Pass Log
@@ -101,6 +128,7 @@ Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.co
 | 6.4 | 2026-12-06 | `COMPLETE` | 205 unit + 40 E2E green on `3010`; `tsc`/lint/build exit 0; zero inline hex; `3001–3010 http=000` |
 | 6.5 | 2026-12-06 | `COMPLETE` | 208 unit (15 files) + 42 E2E green on `3011`; red-first 3-case reproduction; `3001–3011 http=000` |
 | 7 | 2026-12-06 | `COMPLETE` | 79 skills mirrored with identical hashes; 0 hidden characters in executable code; Sections A–G present; zero placeholders; no `.tmp-*`; `3001–3012 http=000`; 208 Vitest still green |
+| 7.5 | 2026-12-06 | `COMPLETE` | `csc.exe` C# 5 compile exit 0 in `1018 ms`; SAC `0`; Defender left the probe binary intact; PS cold start median `1004 ms`; profiles OneDrive-redirected and absent; `CurrentUser RemoteSigned`; `PROBE_TEMP_CLEANED=YES`; Sections A–H; `3001–3013 http=000`; 208 Vitest green |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -275,7 +303,113 @@ open. The 42-case suite was last green in Pass 6.5 on `127.0.0.1:3011`.
 
 ---
 
-## 5. Where the Rest Lives
+## 5. Pass 7.5 Verification Evidence
+
+Pre-flight:
+
+```text
+/c/Projects/wonderguard
+## main...origin/main [ahead 1]   (at 0138ab2, before the Pass 7.5 commit)
+core.autocrlf=false
+core.eol=lf
+3001=000 3002=000 3003=000 3004=000 3005=000 3006=000 3007=000
+3008=000 3009=000 3010=000 3011=000 3012=000 3013=000
+```
+
+Spike: one read-only PowerShell 5.1 script writing only inside a GUID-named `$env:TEMP` folder. Full
+verbatim output is in `ARCHITECTHANDOFF.md` H.1; the measured values are tabulated in §2 above.
+
+```text
+PS_VERSION=5.1.26100.9818
+PS_EDITION=Desktop
+OS=Microsoft Windows NT 10.0.26300.0
+CSC_EXISTS=True
+CSC_FILE_VERSION=14.8.10001.0 built by: bd501acdc000004
+CSC_LANGVERSION_PROBE_EXIT=1
+error CS1617: Invalid option '?' for /langversion; must be ISO-1, ISO-2, 3, 4, 5 or Default
+CSC_COMPILE_MS=1018
+CSC_COMPILE_EXIT=0
+CSC_OUTPUT_EXISTS=True
+VERIFIED_AND_REPUTABLE_POLICY_STATE=0
+SAC_POLICY_PROPERTIES=EmodePolicyRequired=0; SkuPolicyRequired=0; VerifiedAndReputablePolicyState=0; SAC_PreviousState=1; SAC_EnforcementReason=0
+RealTimeProtectionEnabled=True
+BehaviorMonitorEnabled=True
+AntivirusEnabled=True
+TamperProtection=
+AMServiceEnabled=True
+PROBE_SHA256_BEFORE=5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56
+PROBE_SIZE_BYTES=3584
+PROBE_RUN_TIMED_OUT=NO
+PROBE_RUN_EXIT=0
+PROBE_STILL_PRESENT_AFTER_RUN=True
+PROBE_SHA256_AFTER=5C930741080871D18FBDEE5D505AF414EE200100926B163C6E171DF835981D56
+PS_COLD_START_ALL_MS=1010,1004,1004,1003,1003
+PS_COLD_START_MIN_MS=1003
+PS_COLD_START_MEDIAN_MS=1004
+PS_COLD_START_MAX_MS=1010
+PROFILE_PATH=C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1 EXISTS=False ONEDRIVE=YES
+PROFILE_PATH=C:\Users\leafb\OneDrive\Documents\WindowsPowerShell\profile.ps1 EXISTS=False ONEDRIVE=YES
+PROFILE_PATH=C:\Windows\System32\WindowsPowerShell\v1.0\Microsoft.PowerShell_profile.ps1 EXISTS=False ONEDRIVE=NO
+PROFILE_PATH=C:\Windows\System32\WindowsPowerShell\v1.0\profile.ps1 EXISTS=False ONEDRIVE=NO
+PWSH_PRESENT=NO
+NODE_PATH=C:\Program Files\nodejs\node.exe
+NODE_VERSION=v24.22.0
+PROBE_TEMP_CLEANED=YES
+```
+
+`Get-ExecutionPolicy -List` verbatim (the `Process Bypass` row belongs to the probe's own
+`-ExecutionPolicy Bypass` invocation, not to the machine's persisted policy):
+
+```text
+        Scope ExecutionPolicy
+        ----- ---------------
+MachinePolicy       Undefined
+   UserPolicy       Undefined
+      Process          Bypass
+  CurrentUser    RemoteSigned
+ LocalMachine       Undefined
+```
+
+Two anomalies, re-queried before being written down:
+
+```text
+TamperProtection property exists  → False   (so the empty value above is an absent property, not "off")
+IsTamperProtected property exists → True
+IsTamperProtected value           → True
+DOTNET_VERSION                    → No .NET SDKs were found  (dotnet.exe is a host only)
+```
+
+Gates:
+
+```text
+PROBE_TEMP_CLEANED=YES
+ls -d /c/Users/leafb/AppData/Local/Temp/wg-probe-*  → NO_PROBE_TEMP_DIR_REMAINS
+grep -nE "^## Section [A-Z]" ARCHITECTHANDOFF.md
+50:## Section A — Boot Instructions, Locked Roadmap & Pinned Skill Inventory
+381:## Section B — Immutable Security, Scoring, Redaction & Determinism Invariants
+487:## Section C — Design System Tokens & Public Asset Manifest
+534:## Section D — Contracts: Modules, Findings, CLI, Storage, Routes
+741:## Section E — Live Pass Checkpoint Snapshot
+765:## Section F — Module 1 (`slop`) Pass Records, 6.4 and 6.5
+803:## Section G — Pass 7: Re-Baseline Delta
+827:## Section H — Pass 7.5: Read-Only Windows 11 Environment Spike
+
+unfinished-work marker sweep → ZERO_PLACEHOLDERS_CONFIRMED
+find . -maxdepth 3 -name ".tmp-*" → no output
+3001–3013 → http=000
+git diff --stat 0138ab2 -- package.json src tests playwright.config.ts next.config.ts benchmarks/baseline.json
+→ no output
+npx vitest run
+→ Test Files 15 passed (15)   Tests 208 passed (208)
+```
+
+Playwright was not re-run: Pass 7.5 changes no application code, test or config, and the suite serves its
+own app on a port this pass has no reason to open. The 42-case suite was last green in Pass 6.5 on
+`127.0.0.1:3011`.
+
+---
+
+## 6. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |
