@@ -744,7 +744,7 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 | --- | --- |
 | Pass | 7.5 — Read-Only Windows 11 Environment Spike |
 | Status | `COMPLETE` |
-| Completion timestamp | `2026-12-06T23:35:00Z` (local `2026-12-06 15:35:00 MPST`) |
+| Completion timestamp | `2026-12-06T08:53:15Z` (local `2026-12-06 16:53:15 +08:00`, the Pass 7.5 commit clock) |
 | Repository root | `C:\Projects\wonderguard` |
 | Git state | `7cb30cf` (Pass 6.5) → `0138ab2` (Pass 7) → Pass 7.5 commit on `main`; both pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
