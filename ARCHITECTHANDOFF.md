@@ -5,11 +5,11 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 9 complete — the zero-jargon command centre: six primary screens, a persistent
-collapsible sub-view rail, an accessible narrow-screen drawer, a `Ctrl+K` palette, native
-`Technical details` drawers, module-status API routes, and `@axe-core/playwright` gates with zero
-critical or serious violations. Pass 8c supplied the native launcher and helper; Pass 9 adds no
-detection engine and changes no Module 1 behaviour.
+Document status: Pass 10 complete — Module 2 `clip` now has its engine and CLI: a Unicode/bidi/Tag/
+ANSI normaliser, ClickFix and obfuscated-PowerShell rules, embedded-secret warnings, a WHATWG URL
+inspector, an HMAC-keyed in-memory dedupe cache, a clipboard watch adapter, and `scan-text`,
+`inspect-url` and `watch` verbs. Pass 9 supplied the command centre, Pass 8c the native launcher, and
+neither Module 1 nor the dashboard changed in this pass.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
 commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 9. Passes 7 and
@@ -115,10 +115,11 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
 **Pass status.** Passes 8a (`3014` — core contracts and security kernels), 8b (`3015` — unified CLI,
-migration, `doctor`, install manifest), 8c (`3016` — native C# 5 launcher and helper) and 9 (`3017` —
-zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`) are `COMPLETE`; their modules,
-gates and smoke evidence are Sections I, J, K and L. **Pass 10 (`127.0.0.1:3018` — Module 2 `clip`
-Copy & Paste engine and CLI) is `LOCKED` and is the next pass.**
+migration, `doctor`, install manifest), 8c (`3016` — native C# 5 launcher and helper), 9 (`3017` —
+zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`) and 10 (`3018` — Module 2 `clip`
+engine and CLI) are `COMPLETE`; their modules, gates and smoke evidence are Sections I, J, K, L and M.
+**Pass 11 (`127.0.0.1:3019` — Module 2 `clip` Copy & Paste zero-jargon UI) is `LOCKED` and is the next
+pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -785,24 +786,25 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 9 — Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Accessibility Gates |
+| Pass | 10 — Module 2 `clip` Copy & Paste Engine & CLI |
 | Status | `COMPLETE` |
 | Completion date | `2026-12-07` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) → `dde9322` (9) on `main`; all pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) → `dde9322` (9) → Pass 10 commit on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
 | Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Tests | 378 Vitest passing in 25 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c + 9 Pass 9); 82 Playwright passing (42 existing + 40 Pass 9) |
+| Tests | 422 Vitest passing in 27 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c + 9 Pass 9 + 33 Pass 10 engine + 11 Pass 10 CLI); 82 Playwright passing (42 existing + 40 Pass 9) |
 | Accessibility | `@axe-core/playwright` reports 0 critical and 0 serious violations on seven routes, the open palette and the open mobile drawer, at 1440×900 and 375×812 |
-| Port | `127.0.0.1:3017` served by the Pass 9 spec's isolated server, killed in `afterAll`; `3001–3017` all `http=000` |
-| Next pass | **Pass 10 — Module 2 `clip` engine and CLI, `127.0.0.1:3018`, `LOCKED`** |
+| Clipboard engine | 12 rules `WG-CLIP-001`..`012`; 1 MiB input cap, 4096-character line cap, HMAC-SHA-256 dedupe, zero raw clipboard text persisted |
+| Port | No HTTP surface in Pass 10; `3018` verified closed. Pass 9's `3017` server was killed in its spec; `3001–3018` all `http=000` |
+| Next pass | **Pass 11 — Module 2 `clip` zero-jargon UI, `127.0.0.1:3019`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
 **Pass 9 gate evidence:** recorded in `STATUS.md` §9 and repeated verbatim in the Pass 9 execution log
-in `HANDOFF.md` §13. Pass 8c evidence stays in `STATUS.md` §8 and `HANDOFF.md` §12; Pass 8b evidence in
+in `HANDOFF.md` §13; Pass 10 evidence is in `STATUS.md` §10 and `HANDOFF.md` §14. Pass 8c evidence stays in `STATUS.md` §8 and `HANDOFF.md` §12; Pass 8b evidence in
 `STATUS.md` §7 and `HANDOFF.md` §11; Pass 8a evidence in `STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5
 evidence in `STATUS.md` §5 and `HANDOFF.md` §9; Pass 7 evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
 
@@ -1355,3 +1357,79 @@ open, at both configured viewports. Forced-colours emulation measured the five b
 - No light theme and no new palette beyond the muted accessibility correction.
 - No background polling or live push; every page reads the current state on request.
 - No client-supplied project path, port or root reaches either new API route.
+
+---
+
+## Section M — Pass 10: Module 2 `clip` Copy & Paste Engine & CLI
+
+### M.1 Delivered Modules
+
+| Path | Responsibility |
+| --- | --- |
+| `src/lib/modules/clip/clip-rules.ts` | The twelve plain-English rule identities `WG-CLIP-001`..`012`: name, title, one-sentence summary, next step and default severity |
+| `src/lib/modules/clip/finding-factory.ts` | `createClipFinding`: one `Finding` shape, stable content-derived id, plain copy from the catalogue, technical evidence in the drawer only |
+| `src/lib/modules/clip/text-scanner.ts` | `scanClipboardText`, `ClipInputTooLargeError`, `MAX_CLIP_SCAN_BYTES` (1 MiB), `MAX_SCAN_LINE_LENGTH` (4096), `MAX_CLIP_FINDINGS` (200); zero-width/bidi/Tag/ANSI normaliser, ClickFix lures, decoded `-EncodedCommand`, backtick/caret and `FromBase64String` stagers, embedded-secret warning |
+| `src/lib/modules/clip/url-inspector.ts` | `inspectClipboardUrl`, `InvalidUrlError`; WHATWG parsing; rules 008–012 for schemes, userinfo spoofing, punycode/mixed script, OAuth/device-code lures, raw IP and program downloads; credential query redaction |
+| `src/lib/modules/clip/watch.ts` | `ClipboardDedupeCache` (32-byte per-instance HMAC key, 30 s window, 256 entries, digests only) and `runClipboardWatch` (injectable poller, `skipped` respected, sanitized `events/clip.jsonl` records when `homeDir` is given) |
+| `src/lib/secrets/rules.ts` | `redactSecretsInText`: bounded in-place masking built from the existing SG-SEC rules, so `normalizedText` cannot carry a raw secret |
+| `src/lib/core/store.ts` | `getWonderGuardPaths(env?)`, `appendModuleEvent(..., env?)`, `readModuleEvents(moduleId, env?)`; additive, existing callers unchanged |
+| `src/cli/wonderguard.ts` | `scan-text [--json]`, `inspect-url <url> [--json]`, `watch --module clip [--once] [--duration-ms ms] [--json]`; injected stdin and poller; exit `0/1/2/3` |
+| `tests/unit/modules/clip-engine.test.ts` | 33 tests: four hidden-character classes, ClickFix, encoded/backtick/caret/char-code stagers, secret redaction, URL rules 008–012, dedupe window/bounds/privacy, watch persistence |
+| `tests/unit/cli/wonderguard-clip-cli.test.ts` | 11 tests: the three verbs, their exit codes, a secret-free plain output, malformed input and an unsupported module |
+
+### M.2 Invariants Pass 10 Preserves or Adds
+
+1. **No secret leaves the scanner.** `redactSecret` is the only renderer; `normalizedText`, every evidence field and every persisted event are asserted free of the raw value by test and by property test.
+2. **Raw clipboard text is never written.** `ClipboardDedupeCache` stores keyed HMAC digests only; `events/clip.jsonl` receives rule id, severity, title, subject, summary and finding id.
+3. **ReDoS and size are bounded.** Input is refused over 1 MiB before any rule runs; each line is truncated to 4096 characters first; OSC/DCS bodies are capped; encoded payloads are capped before decoding.
+4. **Hidden characters are reported, not silently normalised away.** Each class has its own rule, its own count and its own enumerated code points.
+5. **Zero jargon on the primary surface.** `scan-text` plain output prints title, summary and next step; rule ids, schemes, parameters and previews live in `--json`/`technicalDetails`.
+6. **The URL inspector is offline and deterministic.** WHATWG parsing only: no DNS, no HTTP, no reputation lookup, no clock-dependent verdict.
+7. **The watcher respects the password manager.** `skipped: true` reads nothing, records nothing and invents no finding.
+8. **Dedupe is keyed, not content-addressed.** A fresh `crypto.randomBytes(32)` key per instance prevents a precomputed digest table from matching observed clipboard content.
+
+### M.3 Measured Evidence
+
+```text
+npx tsc --noEmit     → 0
+npm run lint         → 0   (--max-warnings=0)
+npm run build:native → 0
+npm run build        → 0
+npx vitest run       → 27 files, 422 tests passed
+npx playwright test  → 82 passed (no E2E change in this pass)
+```
+
+CLI smoke, isolated `WONDERGUARD_HOME`, real stdin: `hello world` → exit `0`, "No problems found";
+`mshta https://evil.example/x.hta` → exit `1`, `WG-CLIP-005`; `inspect-url
+https://github.com/vercel/next.js` → exit `0`; `inspect-url
+https://accounts.google.com@evil.example/login` → exit `1`, `WG-CLIP-009`; empty stdin → exit `2`.
+
+### M.4 Decisions and Deviations Recorded
+
+1. **`normalizedText` is redacted, not merely normalised.** The contract exposes the normalised text in
+   JSON; returning it unchanged would put a pasted token on stdout. `redactSecretsInText` masks every
+   secret-shaped value before the string leaves the scanner, which is why the canary property test can
+   assert the literal is absent from the whole result.
+2. **The cache serialises its configuration, never its contents.** `JSON.stringify(cache)` returns
+   `{"windowMs":30000,"maxEntries":256}`; the digest map is a private field. The privacy assertion was
+   corrected during the red-green cycle from an over-strict `"{}"` to "no payload text anywhere".
+3. **The URL brand check requires punycode or mixed script.** A first version flagged any host containing
+   a brand word, which marked `github.com` itself. The rule now fires only on an encoded or mixed-script
+   host; the brand match is evidence, not the trigger.
+4. **`watch` without `--once` polls for 60 s, not forever.** There is no daemon and no always-on
+   clipboard history; `--duration-ms` bounds a manual session and `--once` is what scripts use.
+5. **The watcher is injectable.** `ClipboardPoller` and the millisecond clock are seams for tests; the
+   production default runs `wg-helper.exe clipboard-once` through `safeExecFile` with `shell: false`.
+6. **Finding severities follow the shipped code, not the uppercase sketch in D.2.** `FindingSeverity` is
+   lowercase in `contracts.ts`; `clip` uses it unchanged rather than adding a second vocabulary.
+7. **One native test timed out once for the documented environmental reason.** A stale
+   `WonderGuard.exe` (PID 376) held `Local\WonderGuard_SingleInstance`; its process tree was cleared and
+   the native suite passed. No native source changed.
+
+### M.5 What Pass 10 Deliberately Does Not Do
+
+- No `/paste` UI, paste box or route change; Pass 11 renders what this engine already returns.
+- No background service, startup entry or clipboard history.
+- No DNS, HTTP, redirect unwrapping or reputation lookup in the URL inspector.
+- No quarantine, deletion or execution of clipboard content, ever.
+- No SARIF output; `--sarif` remains a reserved usage error.

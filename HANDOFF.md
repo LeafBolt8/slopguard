@@ -8,8 +8,8 @@ Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff
 Executor) runs commands, gates, UI audits where required, and document updates.
 
 Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`, and Pass 6.4 joined them when Pass 8b landed.
-The active window keeps Passes 7.5, 8a, 8b, 8c and 9. Pass 9 is `COMPLETE` and **Pass 10
-(`127.0.0.1:3018` — Module 2 `clip` Copy & Paste engine and CLI) is the next `LOCKED` pass**.
+The active window keeps Passes 8a, 8b, 8c, 9 and 10. Pass 10 is `COMPLETE` and **Pass 11
+(`127.0.0.1:3019` — Module 2 `clip` Copy & Paste zero-jargon UI) is the next `LOCKED` pass**.
 
 ---
 
@@ -639,3 +639,57 @@ reported `Everything up-to-date`; `git status --short --branch` shows `## main..
 Not verified: no screen reader was used, so the accessibility evidence is axe plus keyboard and focus
 assertions; the four Wave 2 shields correctly show `Not Checked Yet` and their check control changes
 nothing until Passes 10–21 ship their engines.
+
+---
+
+## 14. Pass 10 Execution Log — Module 2 `clip` Engine & CLI
+
+Delivered `src/lib/modules/clip/{clip-rules,finding-factory,text-scanner,url-inspector,watch}.ts`,
+`redactSecretsInText` in the Module 1 secret rules, additive environment overrides on the store's
+`getWonderGuardPaths`/`appendModuleEvent`/`readModuleEvents`, and the `scan-text`, `inspect-url` and
+`watch` verbs in `src/cli/wonderguard.ts`. No page, component, route, proxy, E2E spec or native source
+changed.
+
+TDD: both suites were written first and run before the modules existed — the engine file failed on
+`Cannot find module`, the CLI file on `Unknown option '--module'` and missing commands. The first green
+cycle carried one real failure, an over-strict privacy assertion (`JSON.stringify(cache)` must equal
+`{}`); the cache correctly serialises `windowMs` and `maxEntries`, and the test was corrected to assert
+the actual requirement, that no payload text appears anywhere.
+
+Gate output, verbatim:
+
+```text
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0
+npm run build:native → BUILD_NATIVE_EXIT=0
+npm run build        → BUILD_EXIT=0
+npx vitest run       → 27 files passed, 422 tests passed (378 prior + 44 new)
+npx playwright test  → 82 passed (41.5s), unchanged
+```
+
+CLI smoke with a temporary `WONDERGUARD_HOME` and real stdin: `hello world` → exit `0`;
+`mshta https://evil.example/x.hta` → exit `1` with `WG-CLIP-005`; `inspect-url
+https://github.com/vercel/next.js` → exit `0`; `inspect-url
+https://accounts.google.com@evil.example/login` → exit `1` with `WG-CLIP-009`; empty stdin → exit `2`.
+The real `%LOCALAPPDATA%\WonderGuard` was not written by the smoke.
+
+Decisions and deviations recorded honestly:
+
+1. **`normalizedText` is redacted before it leaves the scanner.** It is part of the JSON contract, so
+   returning it verbatim would print a pasted token. `redactSecretsInText` reuses the existing SG-SEC
+   patterns, and the property test asserts a canary secret is absent from the whole result.
+2. **The URL brand check needs punycode or mixed script.** An early version flagged any host containing
+   a brand word, including `github.com`; the benign-URL test caught it and the trigger was corrected.
+3. **Dedupe stores only keyed digests.** A fresh 32-byte key per `ClipboardDedupeCache`, a 30 s window
+   and 256 entries; the instance serialises its two public settings and no clipboard content.
+4. **`watch` is bounded and injectable.** `--once` for scripts, `--duration-ms` for a manual session
+   (default 60 s), a `ClipboardPoller` seam for tests, and `wg-helper.exe clipboard-once` through
+   `safeExecFile` in production. A password-manager exclusion records nothing.
+5. **One native test timed out for the known environmental reason.** A stale `WonderGuard.exe` (PID
+   376) held the single-instance mutex; the tree was cleared and the native suite passed. No native
+   source changed.
+
+Not verified: no live clipboard was watched during the gates (the watcher tests inject pollers, and a
+scripted run would read the user's real clipboard); the UI still shows `Not Checked Yet` for Copy &
+Paste until Pass 11 wires this engine into `/paste`; and the URL inspector makes no network request, so
+redirect-based phishing is explicitly out of scope.

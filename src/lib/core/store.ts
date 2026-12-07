@@ -89,8 +89,10 @@ export function getWonderGuardHomeDir(
   return win32.join(base, HOME_DIR_NAME);
 }
 
-export function getWonderGuardPaths(): WonderGuardPaths {
-  const home = getWonderGuardHomeDir();
+export function getWonderGuardPaths(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): WonderGuardPaths {
+  const home = getWonderGuardHomeDir(env);
 
   return {
     home,
@@ -204,8 +206,9 @@ export function appendModuleEvent(
   moduleId: GuardModuleId,
   event: ModuleEvent,
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): ModuleEventRecord {
-  const paths = getWonderGuardPaths();
+  const paths = getWonderGuardPaths(env);
   const file = win32.join(paths.eventsDir, `${moduleId}.jsonl`);
   const record: ModuleEventRecord = { ...event, module: moduleId, at: now.toISOString() };
   const line = `${JSON.stringify(record)}\n`;
@@ -228,8 +231,11 @@ export function appendModuleEvent(
  * A partial trailing line is an interrupted append and is discarded, never
  * repaired in place.
  */
-export function readModuleEvents(moduleId: GuardModuleId): readonly ModuleEventRecord[] {
-  const paths = getWonderGuardPaths();
+export function readModuleEvents(
+  moduleId: GuardModuleId,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): readonly ModuleEventRecord[] {
+  const paths = getWonderGuardPaths(env);
   const file = win32.join(paths.eventsDir, `${moduleId}.jsonl`);
 
   if (!existsSync(file)) {

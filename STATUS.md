@@ -1,8 +1,8 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 9 — COMPLETE (Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Accessibility Gates)**.
-Last completed pass: **Pass 9 — COMPLETE**.
-Next pass: **Pass 10 — Module 2 `clip` Copy & Paste engine and CLI, `127.0.0.1:3018`, `LOCKED`**.
+Current pass: **Pass 10 — COMPLETE (Module 2 `clip` Copy & Paste Engine & CLI)**.
+Last completed pass: **Pass 10 — COMPLETE**.
+Next pass: **Pass 11 — Module 2 `clip` Copy & Paste zero-jargon UI, `127.0.0.1:3019`, `LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -12,7 +12,7 @@ Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and com
 
 Ports are sequential and exclusive: each pass binds its own port, verifies it answers, then tears it
 down. A port left listening after a pass is a gate failure, reported as `http=000` only after confirmed
-teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is verified closed.
+teardown. Passes 0, 2, 3, 7, 7.5 and 10 have no served HTTP surface; their port is verified closed.
 
 | Pass | Port | Theme | Status |
 | --- | --- | --- | --- |
@@ -34,7 +34,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `COMPLETE` |
 | 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `COMPLETE` |
 | 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `COMPLETE` |
-| 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` — next |
+| 10 | 3018 | `clip` — Copy & Paste engine and CLI | `COMPLETE` |
+| 11–12 | 3019–3020 | `clip` — Copy & Paste UI and E2E | `LOCKED` — next |
 | 13–15 | 3021–3023 | `host` — PC & Startup: engine, UI, E2E | `LOCKED` |
 | 16–18 | 3024–3026 | `drop` — Downloads & Files: engine, UI, E2E | `LOCKED` |
 | 19–21 | 3027–3029 | `mail` — Email Checker: engine, UI, E2E | `LOCKED` |
@@ -193,6 +194,26 @@ Tests added: 9 Vitest and 40 Playwright. The existing 42 Playwright tests and al
 still pass unchanged. The Pass 9 spec spawns and kills its own server on `127.0.0.1:3017` with a
 temporary `WONDERGUARD_HOME`.
 
+### Pass 10 — Module 2 `clip` Copy & Paste Engine & CLI
+
+Delivered under `src/lib/modules/clip/`, `src/lib/secrets/`, `src/lib/core/` and `src/cli/`:
+
+| File | Responsibility |
+| --- | --- |
+| `src/lib/modules/clip/clip-rules.ts` | Plain-English identities and default severities for `WG-CLIP-001`..`012` |
+| `src/lib/modules/clip/finding-factory.ts` | One `Finding` constructor with a stable content-derived id |
+| `src/lib/modules/clip/text-scanner.ts` | `scanClipboardText`, `ClipInputTooLargeError`; 1 MiB cap, 4096-char line cap; zero-width, bidi, Tag and ANSI normaliser; ClickFix, encoded/backtick/caret/char-code stagers; embedded-secret warning |
+| `src/lib/modules/clip/url-inspector.ts` | `inspectClipboardUrl`, `InvalidUrlError`; WHATWG parsing; dangerous schemes, userinfo spoofing, punycode, OAuth/device-code lures, IP and program downloads; query redaction |
+| `src/lib/modules/clip/watch.ts` | `ClipboardDedupeCache` (32-byte HMAC key, 30 s window, 256 entries) and `runClipboardWatch` with an injectable poller and `events/clip.jsonl` metadata only |
+| `src/lib/secrets/rules.ts` | `redactSecretsInText` — bounded masking from the existing SG-SEC rules |
+| `src/lib/core/store.ts` | Additive `env` parameters on the path/append/read helpers |
+| `src/cli/wonderguard.ts` | `scan-text`, `inspect-url`, `watch --module clip`; injected stdin/poller; exit `0/1/2/3` |
+| `tests/unit/modules/clip-engine.test.ts` | 33 engine, URL, dedupe, watch and `fast-check` property tests |
+| `tests/unit/cli/wonderguard-clip-cli.test.ts` | 11 CLI tests across the three verbs and their exit codes |
+
+Tests added: 44 Vitest. All 378 earlier unit tests and all 82 Playwright tests still pass unchanged.
+No page, component, route, proxy, E2E spec or native source changed.
+
 ---
 
 ## 3. Pass Log
@@ -207,6 +228,7 @@ temporary `WONDERGUARD_HOME`.
 | 8b | 2026-12-07 | `COMPLETE` | 359 Vitest (23 files: 208 + 96 + 55) and 42 Playwright green; `tsc`/lint/build exit 0; `wonderguard` CLI + migration + `doctor` + manifest; README rewritten; `3001–3015 http=000` |
 | 8c | 2026-12-07 | `COMPLETE` | 369 Vitest (24 files: 208 + 96 + 55 + 10) and 42 Playwright green; `tsc`/lint/`build:native`/build exit 0; `WonderGuard.exe` + `wg-helper.exe`; notepad `trusted`, copy `unsigned`, MOTW `zoneId=3`; launcher lifecycle and Job Object teardown on `3016`; `3001–3016 http=000` |
 | 9 | 2026-12-07 | `COMPLETE` | 378 Vitest (25 files: 208 + 96 + 55 + 10 + 9) and 82 Playwright green; `tsc`/lint/`build:native`/build exit 0; six screens, rail, drawer, `Ctrl+K`; axe 0 critical/serious on 7 routes + palette + drawer; forced colours; `3001–3017 http=000` |
+| 10 | 2026-12-07 | `COMPLETE` | 422 Vitest (27 files: 208 + 96 + 55 + 10 + 9 + 44) and 82 Playwright green; `tsc`/lint/`build:native`/build exit 0; 12 clip rules, HMAC dedupe, three CLI verbs; `3001–3018 http=000` |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -746,7 +768,66 @@ session was run; the accessibility claim is axe plus keyboard and focus assertio
 
 ---
 
-## 10. Where the Rest Lives
+## 10. Pass 10 Verification Evidence
+
+```text
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0   (--max-warnings=0)
+npm run build:native → BUILD_NATIVE_EXIT=0
+npm run build        → BUILD_EXIT=0
+
+npx vitest run
+→ Test Files  27 passed (27)
+  Tests  422 passed (422)   (378 prior + 44 Pass 10)
+
+npx playwright test
+→ 82 passed (41.5s)   (unchanged; no E2E work in this pass)
+```
+
+Focused new suites:
+
+```text
+tests/unit/modules/clip-engine.test.ts      → 33 passed
+tests/unit/cli/wonderguard-clip-cli.test.ts → 11 passed
+```
+
+CLI smoke, isolated `WONDERGUARD_HOME`, real standard input:
+
+```text
+printf 'hello world' | wonderguard scan-text
+→ exit 0, "No problems found."
+
+printf 'mshta https://evil.example/x.hta' | wonderguard scan-text --json
+→ exit 1, findings[0].ruleId WG-CLIP-005, severity critical
+
+wonderguard inspect-url https://github.com/vercel/next.js
+→ exit 0, "No problems found."
+
+wonderguard inspect-url 'https://accounts.google.com@evil.example/login'
+→ exit 1, Important — A link pretending to be another site (WG-CLIP-009)
+
+printf '' | wonderguard scan-text
+→ exit 2, "...the input was empty"
+```
+
+The real `%LOCALAPPDATA%\WonderGuard` was not written by the smoke; the watcher's persistence tests use
+a `mkdtemp` home and `readModuleEvents` with an explicit `WONDERGUARD_HOME`.
+
+Port teardown:
+
+```text
+3001–3018 → http=000
+```
+
+Not verified: no live clipboard was watched during the gates (tests inject pollers); `/paste` still
+shows `Not Checked Yet` until Pass 11; the URL inspector performs no network request, so redirect-based
+phishing stays out of scope. One native lifecycle test timed out once because a stale `WonderGuard.exe`
+(PID 376) held the single-instance mutex; its tree was cleared and the suite passed with no native
+change.
+
+---
+
+## 11. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |

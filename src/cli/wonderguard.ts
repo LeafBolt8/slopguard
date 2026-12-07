@@ -42,6 +42,19 @@ import {
 } from "@/lib/core/migration";
 import { getWonderGuardHomeDir } from "@/lib/core/store";
 import { safeWriteStderr, safeWriteStdout } from "@/lib/core/terminal-sanitizer";
+import {
+  ClipInputTooLargeError,
+  scanClipboardText,
+} from "@/lib/modules/clip/text-scanner";
+import {
+  InvalidUrlError,
+  inspectClipboardUrl,
+} from "@/lib/modules/clip/url-inspector";
+import {
+  runClipboardWatch,
+  type ClipboardPoller,
+} from "@/lib/modules/clip/watch";
+import type { Finding, FindingSeverity } from "@/lib/core/contracts";
 
 export const WONDERGUARD_EXIT_CODES = Object.freeze({
   CLEAN: 0,
@@ -64,6 +77,10 @@ export interface CliIo {
 export interface WonderGuardCliOptions {
   readonly doctorRunner?: DoctorProbeRunner;
   readonly now?: Date;
+  /** Injected stdin for `scan-text`; production reads file descriptor 0. */
+  readonly readStdin?: () => string;
+  /** Injected clipboard source for `watch`; production uses `wg-helper.exe`. */
+  readonly clipboardPoller?: ClipboardPoller;
 }
 
 export interface StatusModuleRow {
@@ -91,9 +108,14 @@ export const HELP_TEXT = [
   "  uninstall --dry-run    List what uninstall would remove, without removing it",
   "  slop <command>         Run an Apps & Code check (check, audit, scan-staged,",
   "                         install-hook, ui)",
+  "  scan-text              Check text piped in on standard input",
+  "  inspect-url <url>      Check one copied web address",
+  "  watch --module clip    Watch the clipboard for risky copied text",
   "",
   "Options:",
-  "  --json                 Print one structured result instead of text",
+    "  --json                 Print one structured result instead of text",
+  "  --once                 For watch: check once and exit",
+  "  --duration-ms <ms>     For watch: how long to keep watching",
   "  --sarif                Reserved for findings reports; no command emits one yet",
   "  --version              Print the version",
   "  -h, --help             Show this help",
@@ -273,6 +295,165 @@ function printDoctor(io: CliIo, report: DoctorReport): void {
   io.stdout(`${lines.join("\n")}\n`);
 }
 
+const SEVERITY_LABELS: Readonly<Record<FindingSeverity, string>> = Object.freeze({
+  critical: "Urgent",
+  high: "Important",
+  medium: "Worth a look",
+  low: "Minor",
+  info: "For information",
+});
+
+function printClipFindings(io: CliIo, heading: string, findings: readonly Finding[]): void {
+  const lines = [heading, ""];
+
+  if (findings.length === 0) {
+    lines.push("No problems found.");
+  } else {
+    for (const finding of findings) {
+      lines.push(`${SEVERITY_LABELS[finding.severity]}  ${finding.title}`);
+      lines.push(`  ${finding.summary}`);
+      lines.push(`  Next: ${finding.recommendedAction}`);
+      lines.push("");
+    }
+  }
+
+  io.stdout(`${lines.join("\n")}\n`);
+}
+
+function readProcessStdin(): string {
+  try {
+    return readFileSync(0, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+function rejectExtraArgs(io: CliIo, command: string, args: readonly string[]): number | null {
+  if (args.length === 0) {
+    return null;
+  }
+
+  return usage(io, `"${command}" does not take extra arguments`);
+}
+
+function runScanText(
+  io: CliIo,
+  json: boolean,
+  options: WonderGuardCliOptions,
+): number {
+  const text = (options.readStdin ?? readProcessStdin)();
+
+  if (text.length === 0) {
+    return usage(io, "scan-text needs text on standard input; the input was empty");
+  }
+
+  try {
+    const result = scanClipboardText(text, { now: options.now });
+
+    if (json) {
+      io.stdout(
+        `${JSON.stringify(
+          {
+            ok: result.ok,
+            module: result.module,
+            normalizedText: result.normalizedText,
+            findings: result.findings,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+    } else {
+      printClipFindings(io, "Copy & Paste text check", result.findings);
+    }
+
+    return result.ok ? WONDERGUARD_EXIT_CODES.CLEAN : WONDERGUARD_EXIT_CODES.FINDINGS;
+  } catch (error) {
+    if (error instanceof ClipInputTooLargeError) {
+      return usage(io, error.message);
+    }
+
+    throw error;
+  }
+}
+
+function runInspectUrl(
+  io: CliIo,
+  rawUrl: string,
+  json: boolean,
+  now: Date,
+): number {
+  try {
+    const result = inspectClipboardUrl(rawUrl, { now });
+
+    if (json) {
+      io.stdout(
+        `${JSON.stringify(
+          {
+            ok: result.ok,
+            module: result.module,
+            normalizedUrl: result.normalizedUrl,
+            host: result.host,
+            findings: result.findings,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+    } else {
+      printClipFindings(io, "Copy & Paste link check", result.findings);
+    }
+
+    return result.ok ? WONDERGUARD_EXIT_CODES.CLEAN : WONDERGUARD_EXIT_CODES.FINDINGS;
+  } catch (error) {
+    if (error instanceof InvalidUrlError) {
+      return usage(io, error.message);
+    }
+
+    throw error;
+  }
+}
+
+async function runWatch(
+  io: CliIo,
+  json: boolean,
+  options: WonderGuardCliOptions,
+  moduleId: string,
+  once: boolean,
+  rawDurationMs: string | undefined,
+): Promise<number> {
+  if (moduleId !== "clip") {
+    return usage(io, 'watch currently supports only "--module clip"');
+  }
+
+  let durationMs: number | undefined;
+
+  if (rawDurationMs !== undefined) {
+    if (!/^\d+$/.test(rawDurationMs)) {
+      return usage(io, "--duration-ms must be a whole number of milliseconds");
+    }
+
+    durationMs = Number.parseInt(rawDurationMs, 10);
+  }
+
+  const result = await runClipboardWatch({
+    once,
+    durationMs,
+    homeDir: getWonderGuardHomeDir(io.env),
+    poller: options.clipboardPoller,
+  });
+
+  if (json) {
+    io.stdout(`${JSON.stringify(result, null, 2)}\n`);
+  } else {
+    printClipFindings(io, "Copy & Paste clipboard watch", result.findings);
+  }
+
+  return result.findings.length === 0
+    ? WONDERGUARD_EXIT_CODES.CLEAN
+    : WONDERGUARD_EXIT_CODES.FINDINGS;
+}
+
 function runStatus(io: CliIo, json: boolean, now: Date): number {
   const report = buildStatusReport(io.env, now);
 
@@ -371,6 +552,9 @@ async function dispatch(
         project: { type: "string" },
         "dry-run": { type: "boolean" },
         "keep-legacy": { type: "boolean" },
+        module: { type: "string" },
+        once: { type: "boolean" },
+        "duration-ms": { type: "string" },
       },
     });
   } catch (error) {
@@ -399,28 +583,55 @@ async function dispatch(
     return usage(io, 'a command is required; run "wonderguard --help"');
   }
 
-  if (positionals.length > 1) {
-    return usage(io, `"${command}" does not take extra arguments`);
-  }
-
+  const args = positionals.slice(1);
   const json = values.json === true;
   const now = options.now ?? new Date();
 
   switch (command) {
     case "status":
-      return runStatus(io, json, now);
+      return rejectExtraArgs(io, command, args) ?? runStatus(io, json, now);
     case "doctor":
-      return runDoctor(io, json, options);
+      return rejectExtraArgs(io, command, args) ?? (await runDoctor(io, json, options));
     case "migrate":
-      return runMigrate(
-        io,
-        values.project ?? io.cwd,
-        json,
-        values["dry-run"] === true,
-        values["keep-legacy"] === true,
+      return (
+        rejectExtraArgs(io, command, args) ??
+        runMigrate(
+          io,
+          values.project ?? io.cwd,
+          json,
+          values["dry-run"] === true,
+          values["keep-legacy"] === true,
+        )
       );
     case "uninstall":
-      return runUninstall(io, json, values["dry-run"] === true);
+      return rejectExtraArgs(io, command, args) ?? runUninstall(io, json, values["dry-run"] === true);
+    case "scan-text":
+      return rejectExtraArgs(io, command, args) ?? runScanText(io, json, options);
+    case "inspect-url": {
+      const extra = rejectExtraArgs(io, command, args.slice(1));
+
+      if (extra !== null) {
+        return extra;
+      }
+
+      const rawUrl = args[0];
+
+      return rawUrl === undefined
+        ? usage(io, "inspect-url needs one web address")
+        : runInspectUrl(io, rawUrl, json, now);
+    }
+    case "watch":
+      return (
+        rejectExtraArgs(io, command, args) ??
+        (await runWatch(
+          io,
+          json,
+          options,
+          values.module ?? "clip",
+          values.once === true,
+          values["duration-ms"],
+        ))
+      );
     default:
       return usage(io, `unknown command "${command}"; run "wonderguard --help"`);
   }

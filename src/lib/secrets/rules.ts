@@ -135,6 +135,8 @@ function findHighEntropyAssignment(line: string): SecretRuleHit | null {
   return { raw: value, entropyBits: Math.round(entropyBits * ENTROPY_DECIMALS) / ENTROPY_DECIMALS };
 }
 
+export const MAX_SECRET_MASKS = 50;
+
 const RULES: readonly SecretRuleDefinition[] = [
   {
     id: "SG-SEC-001",
@@ -197,6 +199,41 @@ const RULES: readonly SecretRuleDefinition[] = [
  * At most one finding per rule per line, in rule-id order, so output is
  * deterministic. The raw match is redacted here and dropped.
  */
+/**
+ * Replace every secret-shaped value in `input` with its redacted preview.
+ *
+ * This is the only sanctioned way to turn scanned text into displayable text:
+ * the matcher keeps the raw value, `redactSecret` renders the preview, and the
+ * raw value is dropped before the caller ever sees the string. The loop is
+ * bounded so a rule that keeps matching cannot spin.
+ */
+export function redactSecretsInText(input: string): string {
+  let masked = input;
+
+  for (const rule of RULES) {
+    for (let iteration = 0; iteration < MAX_SECRET_MASKS; iteration += 1) {
+      const hit = rule.find(masked);
+
+      if (hit === null) {
+        break;
+      }
+
+      const index = masked.indexOf(hit.raw);
+
+      if (index === -1) {
+        break;
+      }
+
+      masked =
+        masked.slice(0, index) +
+        redactSecret(hit.raw) +
+        masked.slice(index + hit.raw.length);
+    }
+  }
+
+  return masked;
+}
+
 export function evaluateSecretRules(line: string): SecretRuleMatch[] {
   const matches: SecretRuleMatch[] = [];
 
