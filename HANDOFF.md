@@ -583,6 +583,9 @@ Decisions and deviations recorded honestly:
    and `ReadRecordedPort` was declared `string` while returning `int`. `ShowHelp` was missing from
    `LauncherOptions`. All three were fixed at source.
 
+Committed as `e307b86` and pushed: `0524f0b..e307b86  main -> main`; `git push origin --tags` reported
+`Everything up-to-date`; `git status --short --branch` shows `## main...origin/main`.
+
 Not verified: Smart App Control is Off on this host, so the enforcement failure message is unexercised; no
 browser launch is automated (`--no-open` everywhere); and `clipboard-watch` has no automated case because
 it needs a second process to change the clipboard.

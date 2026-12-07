@@ -646,6 +646,16 @@ Port teardown:
 3009=000 3010=000 3011=000 3012=000 3013=000 3014=000 3015=000 3016=000
 ```
 
+Commit and push:
+
+```text
+[main e307b86] feat(pass-8c): add C# 5 WonderGuard.exe launcher, wg-helper.exe, native build bridge, and README sync
+ 11 files changed, 3093 insertions(+), 42 deletions(-)
+   0524f0b..e307b86  main -> main
+Everything up-to-date   (tags)
+## main...origin/main
+```
+
 Not verified: this host's Smart App Control is Off, so the enforcement message is unexercised; no browser
 launch is automated (every run passes `--no-open`); `clipboard-watch` has no automated case because it
 needs a second process to change the clipboard. `streams` and `verify-trust` are read-only queries and were
