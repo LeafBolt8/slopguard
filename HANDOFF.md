@@ -8,9 +8,8 @@ Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff
 Executor) runs commands, gates, UI audits where required, and document updates.
 
 Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`, and Pass 6.4 joined them when Pass 8b landed.
-The active window keeps Passes 6.5, 7, 7.5, 8a, 8b and 8c. Pass 8c is `COMPLETE` and **Pass 9
-(`127.0.0.1:3017` — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`) is the next
-`LOCKED` pass**.
+The active window keeps Passes 7.5, 8a, 8b, 8c and 9. Pass 9 is `COMPLETE` and **Pass 10
+(`127.0.0.1:3018` — Module 2 `clip` Copy & Paste engine and CLI) is the next `LOCKED` pass**.
 
 ---
 
@@ -589,3 +588,51 @@ Committed as `e307b86` and pushed: `0524f0b..e307b86  main -> main`; `git push o
 Not verified: Smart App Control is Off on this host, so the enforcement failure message is unexercised; no
 browser launch is automated (`--no-open` everywhere); and `clipboard-watch` has no automated case because
 it needs a second process to change the clipboard.
+
+---
+
+## 13. Pass 9 Execution Log — Zero-Jargon Command Centre, `Ctrl+K`, Axe Gates
+
+Delivered the six-screen command centre (`/`, `/apps`, `/paste`, `/pc`, `/downloads`, `/email`), the
+persistent collapsible sub-view rail, the accessible narrow-screen drawer, the `Ctrl+K` palette, native
+`Technical details` drawers, `GET /api/status` and `POST /api/check/:module`, the `ModuleStatus`
+service, forced-colours rules and `@axe-core/playwright`. `/supply-chain`, `/secrets`, `/benchmark` and
+`/status` stay intact; no detection engine was added.
+
+Gate output, verbatim:
+
+```text
+npx tsc --noEmit     → 0
+npm run lint         → 0   (--max-warnings=0)
+npm run build:native → 0
+npm run build        → 0
+npx vitest run       → 25 files passed, 378 tests passed
+npx playwright test  → 82 passed (39.6s), 42 existing + 40 new
+```
+
+Axe, both viewports, seven routes plus the open palette and open drawer: 0 critical and 0 serious
+violations. Forced-colours measurement: five badge states map to `double`, `dashed`, `solid`, `dotted`
+and `dashed` borders, all non-zero, with a visible active-nav outline.
+
+Decisions and deviations recorded honestly:
+
+1. **`TEXT_MUTED` changed from `#6C7689` to `#8A93A6`.** Axe reported 41 serious colour-contrast nodes
+   on legacy pages; the old value measured 3.99:1 on `BG_SURFACE`. The new value measures 5.91:1 and
+   5.26:1 on the two surfaces. `ARCHITECTHANDOFF.md` C.1 and C.7 were updated with the reason.
+2. **The existing tool tabs remain in the nav** as a compact second group, because the 42 existing
+   Playwright tests and the shipping one-click flows use `Overview`, `App Packages`, `Passwords &
+   Secrets`, `Self-Test` and `Project Status`. The six shields are the primary row.
+3. **The home page keeps Quick Protect and Your Safety Summary** below the command centre answer;
+   `PostureDashboard` gained `hideHeader` so there is still exactly one `<h1>Overview</h1>`.
+4. **The 3017 server is owned by the spec.** `playwright.config.ts` still serves the legacy suite on
+   `3011`; `command-centre.spec.ts` spawns its own `next start` on `3017`, waits for `/api/status`, then
+   kills the tree in `afterAll` and removes its temporary `WONDERGUARD_HOME`.
+5. **A fresh clean `slop` scan is `ready_to_check`**, because no watcher runs. `watching_live` appears
+   only when `runtime-state.json` records it.
+6. **One native test timed out once for an environmental reason.** A stale `WonderGuard.exe` from an
+   earlier session held the single-instance mutex; it was cleared and the native suite passed twice. No
+   native source changed in this pass.
+
+Not verified: no screen reader was used, so the accessibility evidence is axe plus keyboard and focus
+assertions; the four Wave 2 shields correctly show `Not Checked Yet` and their check control changes
+nothing until Passes 10–21 ship their engines.

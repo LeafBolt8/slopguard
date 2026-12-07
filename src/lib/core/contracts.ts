@@ -171,6 +171,18 @@ export interface InstallManifest {
   readonly entries: readonly InstallManifestEntry[];
 }
 
+export interface ModuleStatus {
+  readonly module: GuardModuleId;
+  readonly state: ModuleOperationalState;
+  readonly lastCheckedAt: string | null;
+  readonly heartbeatAt: string | null;
+  readonly freshnessWindowMs: number;
+  /** Zero-jargon one-sentence answer for the card. */
+  readonly plainSummary: string;
+  /** Zero-jargon, names one missing thing; null when nothing is missing. */
+  readonly setupHint: string | null;
+}
+
 export interface RuntimeStateFile {
   readonly schemaVersion: "1.0.0";
   readonly pid: number | null;

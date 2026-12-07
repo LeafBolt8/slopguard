@@ -121,16 +121,24 @@ const NEXT_STEPS = [
 ] as const;
 
 /** `/` — the two things a user needs: run protection, then read the result. */
-export function PostureDashboard({ store }: { store: AuditStore }) {
+export function PostureDashboard({
+  store,
+  hideHeader = false,
+}: {
+  store: AuditStore;
+  hideHeader?: boolean;
+}) {
   const view = buildPostureView(store);
   const guard = getShellNpmGuardStatus();
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <PageHeader
-        title="Overview"
-        description="A plain-English look at how protected this machine is. Everything here comes from the local audit file on this computer — nothing is uploaded."
-      />
+      {hideHeader ? null : (
+        <PageHeader
+          title="Overview"
+          description="A plain-English look at how protected this machine is. Everything here comes from the local audit file on this computer — nothing is uploaded."
+        />
+      )}
 
       <section aria-label="Quick Protect (3 Simple Steps)" className="min-w-0">
         <div className="min-w-0">

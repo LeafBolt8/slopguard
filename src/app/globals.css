@@ -40,3 +40,70 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * Windows high-contrast mode replaces every colour with the user's palette.
+ * State must survive that: each badge keeps a text label and gains its own
+ * border style, and the active route and focus ring stay visible.
+ */
+@media (forced-colors: active) {
+  [data-status-badge] {
+    border-width: 2px;
+    border-style: solid;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  [data-status-badge="watching_live"] {
+    border-style: double;
+    border-width: 3px;
+  }
+
+  [data-status-badge="ready_to_check"] {
+    border-style: dashed;
+  }
+
+  [data-status-badge="action_needed"] {
+    border-style: solid;
+    border-width: 3px;
+  }
+
+  [data-status-badge="needs_setup"] {
+    border-style: dotted;
+    border-width: 3px;
+  }
+
+  [data-status-badge="not_checked_yet"] {
+    border-style: dashed;
+    border-width: 1px;
+  }
+
+  nav[aria-label="Primary"] [aria-current="page"],
+  aside[aria-label="Section views"] [aria-current="page"] {
+    border: 2px solid Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
+  nav[aria-label="Primary"] a[aria-current="page"] {
+    border-bottom-style: double;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  [role="dialog"] {
+    border: 2px solid CanvasText;
+  }
+
+  aside[aria-label="Section views"] {
+    border-right-color: CanvasText;
+  }
+
+  button:disabled {
+    border: 2px dashed GrayText;
+    color: GrayText;
+  }
+}

@@ -5,13 +5,14 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 8c complete — native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`,
-compiled by the in-box `csc.exe` under `/nologo /warnaserror /langversion:5`, driven by a typed
-TypeScript bridge and `npm run build:native`. Pass 8b supplied the unified CLI, migration, `doctor` and
-install manifest; Pass 8c adds no page or route and changes no Module 1 behaviour.
+Document status: Pass 9 complete — the zero-jargon command centre: six primary screens, a persistent
+collapsible sub-view rail, an accessible narrow-screen drawer, a `Ctrl+K` palette, native
+`Technical details` drawers, module-status API routes, and `@axe-core/playwright` gates with zero
+critical or serious violations. Pass 8c supplied the native launcher and helper; Pass 9 adds no
+detection engine and changes no Module 1 behaviour.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
-commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8c. Passes 7 and
+commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 9. Passes 7 and
 7.5 changed documentation, skills and archive only. Host facts measured in Pass 7.5 stay in Section H.
 
 ---
@@ -113,11 +114,11 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
-**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels), Pass 8b
-(`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest) and
-Pass 8c (`127.0.0.1:3016` — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) are `COMPLETE`;
-their modules, gates and smoke evidence are Sections I, J and K. **Pass 9 (`127.0.0.1:3017` — Zero-jargon
-command centre with `Ctrl+K` and `@axe-core/playwright`) is `LOCKED` and is the next pass.**
+**Pass status.** Passes 8a (`3014` — core contracts and security kernels), 8b (`3015` — unified CLI,
+migration, `doctor`, install manifest), 8c (`3016` — native C# 5 launcher and helper) and 9 (`3017` —
+zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`) are `COMPLETE`; their modules,
+gates and smoke evidence are Sections I, J, K and L. **Pass 10 (`127.0.0.1:3018` — Module 2 `clip`
+Copy & Paste engine and CLI) is `LOCKED` and is the next pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -511,7 +512,7 @@ built for reading long scan tables at night. These are the only permitted hex va
 | `BORDER_STRONG` | `#39425A` | Focus rings, active tab underline, emphasized edges |
 | `TEXT_PRIMARY` | `#E6EAF2` | Headings, primary values, package names |
 | `TEXT_SECONDARY` | `#A7B0C0` | Body copy, secondary columns |
-| `TEXT_MUTED` | `#6C7689` | Timestamps, rule ids, help text, disabled states |
+| `TEXT_MUTED` | `#8A93A6` | Timestamps, rule ids, help text, disabled states |
 | `ACCENT_PRIMARY` | `#4C8DFF` | Primary actions, links, active navigation |
 | `STATUS_PASS` | `#3FB950` | Clean scans, live heartbeat, allowed env files |
 | `STATUS_WARN` | `#D29922` | Medium risk, advisory findings, stale data |
@@ -528,6 +529,10 @@ Contract rules:
 5. Dark-first: no light theme ships. A light theme is an additive token set, not a runtime inversion.
 6. `forced-colors: active` must keep every status distinguishable by border style and text, not colour
    alone.
+7. Pass 9 raised `TEXT_MUTED` from `#6C7689` to `#8A93A6`. The old value measured 3.99:1 on
+   `BG_SURFACE` and 3.55:1 on `BG_ELEVATED`, below WCAG AA for normal text; the new value measures
+   5.91:1 and 5.26:1 and stays visually quieter than `TEXT_SECONDARY`. This is an accessibility
+   correction to an existing token, not a new colour.
 
 ### C.2 `/public/**` Asset Manifest
 
@@ -780,25 +785,26 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 8c — Native C# 5 `WonderGuard.exe` Launcher, `wg-helper.exe`, Native Build Bridge |
+| Pass | 9 — Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Accessibility Gates |
 | Status | `COMPLETE` |
 | Completion date | `2026-12-07` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) on `main`; all pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) → Pass 9 commit on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
 | Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Tests | 369 Vitest passing in 24 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c); 42 Playwright passing |
-| Port | `127.0.0.1:3016` exercised by the real launcher lifecycle in a temporary `WONDERGUARD_HOME`, then torn down; `3001–3016` all `http=000` |
-| Next pass | **Pass 9 — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`, `127.0.0.1:3017`, `LOCKED`** |
+| Tests | 378 Vitest passing in 25 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c + 9 Pass 9); 82 Playwright passing (42 existing + 40 Pass 9) |
+| Accessibility | `@axe-core/playwright` reports 0 critical and 0 serious violations on seven routes, the open palette and the open mobile drawer, at 1440×900 and 375×812 |
+| Port | `127.0.0.1:3017` served by the Pass 9 spec's isolated server, killed in `afterAll`; `3001–3017` all `http=000` |
+| Next pass | **Pass 10 — Module 2 `clip` engine and CLI, `127.0.0.1:3018`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 8c gate evidence:** recorded in `STATUS.md` §8 and repeated verbatim in the Pass 8c execution log
-in `HANDOFF.md` §12. Pass 8b evidence stays in `STATUS.md` §7 and `HANDOFF.md` §11; Pass 8a evidence in
-`STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5 evidence in `STATUS.md` §5 and `HANDOFF.md` §9; Pass 7
-evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
+**Pass 9 gate evidence:** recorded in `STATUS.md` §9 and repeated verbatim in the Pass 9 execution log
+in `HANDOFF.md` §13. Pass 8c evidence stays in `STATUS.md` §8 and `HANDOFF.md` §12; Pass 8b evidence in
+`STATUS.md` §7 and `HANDOFF.md` §11; Pass 8a evidence in `STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5
+evidence in `STATUS.md` §5 and `HANDOFF.md` §9; Pass 7 evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
 
 ---
 
@@ -1263,3 +1269,89 @@ instance exiting `0`, and teardown to `http=000` on `127.0.0.1:3016`.
   `clipboard-once` and the exclusion rule are tested here.
 - No raw clipboard text is stored, logged or written to the manifest.
 - No browser launch is exercised in tests; every automated run passes `--no-open`.
+
+---
+
+## Section L — Pass 9: Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Gates
+
+### L.1 Delivered Modules
+
+| Path | Responsibility |
+| --- | --- |
+| `src/lib/dashboard/module-status.ts` | `getAllModuleStatuses`, `getModuleStatus`, `runModuleQuickCheck`, `nextRecommendedAction`, `moduleHref`; canonical order; truthful `slop` evidence from `.slopguard/audit.json`; recorded `runtime-state.json` states for the other four |
+| `src/lib/core/contracts.ts` | Adds the `ModuleStatus` interface from D.1 (it was specified but not yet implemented) |
+| `src/app/api/status/route.ts` | `GET /api/status`: five statuses, `Cache-Control: no-store`, loopback-only |
+| `src/app/api/check/[module]/route.ts` | `POST /api/check/:module`: loopback + same-origin, unknown module `400`, `no-store` |
+| `src/components/shell/PrimaryNav.tsx` | Semantic `<nav aria-label="Primary">` with six shield links, `aria-current`, a second compact tools group, the palette trigger, and the narrow-screen menu button (`aria-expanded`/`aria-controls`) |
+| `src/components/shell/SubViewRail.tsx` | `<aside aria-label="Section views">` contextual to the active shield, collapse toggle persisted under `wonderguard.rail.collapsed.v1`, hidden below `1024px` |
+| `src/components/shell/CommandPalette.tsx` | `Ctrl+K`/`Meta+K`, combobox input, arrow keys, Enter, Escape, focus restoration, six screens + four tools + two quick actions |
+| `src/components/shell/TechnicalDetailsDrawer.tsx` | Native `<details>`/`<summary>` named `Technical details`; works without JavaScript |
+| `src/components/shell/ModuleStateBadge.tsx` | The five words only, with a state attribute used by the forced-colours rules |
+| `src/components/command-centre/**` | Home answer banner, five status cards, shared shield page, quick-check button |
+| `src/app/page.tsx`, `src/app/{apps,paste,pc,downloads,email}/page.tsx` | Command centre home and the five shield screens; `/supply-chain`, `/secrets`, `/benchmark`, `/status` stay intact inside the same shell |
+| `src/app/globals.css` | `@media (forced-colors: active)` rules: per-state border styles, highlighted `aria-current`, focus ring, dialog and rail borders |
+| `tests/unit/dashboard/command-centre.test.ts` | Nine tests: order/labels, runtime override, blocked/fresh/stale evidence, unknown module, a real offline slop check, both API routes, static hygiene |
+| `tests/e2e/command-centre.spec.ts` | Forty tests: navigation, rail, drawer, palette, zero-jargon, axe on seven routes plus palette/drawer, forced colours, on its own `127.0.0.1:3017` server |
+
+### L.2 Invariants Pass 9 Preserves or Adds
+
+1. **Only five state words.** Every badge renders `MODULE_STATE_LABELS[state]`; `Protected` is never a badge.
+2. **Technical values stay in the drawer.** Module ids, state codes, timestamps and freshness windows appear only inside `Technical details`.
+3. **Plain English is a text node.** No component uses `dangerouslySetInnerHTML`; the static-hygiene test enforces it.
+4. **Zero inline hex.** The only hex values in `src/` are in `theme.ts`; the hygiene test scans every `.tsx`, `.ts` and `.css` under `src/components` and `src/app`.
+5. **Colour is never the only signal.** Every badge carries its text label; forced-colours mode adds a distinct border style per state.
+6. **The APIs are read-only and local.** Both routes are loopback-only, mutations also require same-origin, every answer is `no-store`, and neither accepts a path, port or root from the client.
+7. **Unknown input is a caller error.** An unknown shield id is `400` with a plain sentence, never a silent default.
+8. **Evidence over optimism.** A stale `slop` scan is `not_checked_yet`; a blocked finding is `action_needed`; the four unbuilt engines are `not_checked_yet` with a plain setup hint.
+9. **The palette and drawer are keyboard-complete.** Escape closes both, arrows move, Enter chooses, focus returns to the trigger.
+
+### L.3 Measured Evidence
+
+```text
+npx tsc --noEmit     → 0
+npm run lint         → 0   (--max-warnings=0)
+npm run build:native → 0
+npm run build        → 0
+npx vitest run       → 25 files, 378 tests passed
+npx playwright test  → 82 passed (42 existing + 40 new)
+```
+
+Axe (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) reported **0 critical and 0 serious** violations on `/`,
+`/apps`, `/paste`, `/pc`, `/downloads`, `/email` and `/status`, and with the palette and mobile drawer
+open, at both configured viewports. Forced-colours emulation measured the five badge border styles
+(`double`, `dashed`, `solid`, `dotted`, `dashed`) and a visible `aria-current` outline.
+
+### L.4 Decisions, Deviations and Corrections
+
+1. **`TEXT_MUTED` moved from `#6C7689` to `#8A93A6`.** Axe flagged 41 serious colour-contrast nodes on
+   the legacy pages: the old muted value measured 3.99:1 on `BG_SURFACE` and 3.55:1 on `BG_ELEVATED`.
+   The new value measures 5.91:1 and 5.26:1. Section C.1 and rule C.7 record it. No other token changed.
+2. **The earlier tool tabs stay.** `Overview`, `App Packages`, `Passwords & Secrets`, `Self-Test` and
+   `Project Status` remain reachable as a compact second group inside the same `<nav>`, because the
+   existing 42 Playwright tests and the working one-click flows depend on them. The six shields are the
+   primary row; the tools are labelled as tools.
+3. **The home page keeps its protection tools.** The command centre answer comes first, and the existing
+   `Quick Protect` and `Your Safety Summary` sections follow under a labelled region. `PostureDashboard`
+   gained `hideHeader` so the page still has exactly one `<h1>Overview</h1>`.
+4. **The Pass 9 server is owned by its spec.** `playwright.config.ts` still builds and serves the
+   existing suite on `3011`; the new spec spawns `next start` on `3017` in `beforeAll`, waits for
+   `/api/status`, and kills the tree in `afterAll` before removing its temporary `WONDERGUARD_HOME`.
+   That keeps all 42 existing tests untouched and still exercises the pass port.
+5. **A fresh clean `slop` scan is `ready_to_check`, not `watching_live`.** No background watcher exists,
+   so claiming a live heartbeat would be false. `watching_live` is used only when `runtime-state.json`
+   records it.
+6. **The quick check runs the real offline audit** for `slop` and records it in the project's
+   `.slopguard/audit.json`; the four unbuilt shields answer with their current `not_checked_yet` status
+   and change nothing.
+7. **One transient native-test timeout was environmental.** A stale `WonderGuard.exe` from an earlier
+   run held `Local\WonderGuard_SingleInstance`; the new launcher exited through the mutex and the test
+   waited on the wrong port. The process tree was cleared and the native suite passed twice. No native
+   source changed in this pass.
+
+### L.5 What Pass 9 Deliberately Does Not Do
+
+- No Wave 2 detection engine: `clip`, `host`, `drop` and `mail` remain truthful `not_checked_yet`.
+- No URL inspector, paste box or file upload; those belong to Passes 10–21.
+- No light theme and no new palette beyond the muted accessibility correction.
+- No background polling or live push; every page reads the current state on request.
+- No client-supplied project path, port or root reaches either new API route.

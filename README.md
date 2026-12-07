@@ -25,17 +25,17 @@ was flagged.
 
 ## The Five Shields
 
-| Shield | What it looks after | Today |
-| --- | --- | --- |
-| **Apps & Code** | The packages you or an assistant install, and the rules a coding agent is given. | **Ready to Check** |
-| **Copy & Paste** | Text copied from a page, a chat, a terminal or a video. | In Development |
-| **PC & Startup** | What starts with Windows, and what is listening on the network. | In Development |
-| **Downloads & Files** | Files that arrive from a browser, a chat or an archive. | In Development |
-| **Email Checker** | A saved email file: who really sent it, and where its links go. | In Development |
+| Shield | Screen | What it looks after | Today |
+| --- | --- | --- | --- |
+| **Apps & Code** | `/apps` | The packages you or an assistant install, and the rules a coding agent is given. | **Ready to Check** |
+| **Copy & Paste** | `/paste` | Text copied from a page, a chat, a terminal or a video. | In Development |
+| **PC & Startup** | `/pc` | What starts with Windows, and what is listening on the network. | In Development |
+| **Downloads & Files** | `/downloads` | Files that arrive from a browser, a chat or an archive. | In Development |
+| **Email Checker** | `/email` | A saved email file: who really sent it, and where its links go. | In Development |
 
-The shared foundation — the machine-wide store, the safety checks, the command line, the PC diagnostics
-and the native Windows launcher — is built and verified. The four later shields arrive in the passes
-listed in [`ARCHITECTHANDOFF.md`](ARCHITECTHANDOFF.md) Section A.2.
+The shared foundation — the machine-wide store, the safety checks, the command line, the PC diagnostics,
+the native Windows launcher and the command centre — is built and verified. The four later shields
+arrive in the passes listed in [`ARCHITECTHANDOFF.md`](ARCHITECTHANDOFF.md) Section A.2.
 
 ## Start here
 
@@ -74,6 +74,36 @@ everywhere: `0` clean, `1` findings, `2` bad arguments, `3` an unexpected failur
 
 The old `slopguard` command still works. It prints one note on stderr and then runs the same code, so
 existing scripts keep working.
+
+## The command centre
+
+The dashboard opens on one question: **what needs your attention right now?** Every shield gets one
+answer, using only five state words — `Watching Live`, `Ready to Check`, `Action Needed`,
+`Needs Quick Setup` or `Not Checked Yet`. A shield with no recent evidence says `Not Checked Yet`; it
+is never labelled `Protected`.
+
+| Where | What it shows |
+| --- | --- |
+| Home (`/`) | The current answer, one recommended next step, and five shield cards |
+| Apps & Code (`/apps`) | Packages, dependencies, staged secrets, self-test and project status |
+| Copy & Paste (`/paste`) | What copied text will be checked for, once that shield ships |
+| PC & Startup (`/pc`) | Startup programs and network listeners |
+| Downloads & Files (`/downloads`) | Files, archives and where they really came from |
+| Email Checker (`/email`) | Sender, links and attachments in a saved email |
+
+- **`Ctrl+K`** (or `Cmd+K`) opens a palette over any screen. Type to filter, arrow keys to move, Enter
+to go; Escape closes it and returns focus.
+- A **left rail** shows the sub-views for the current shield. It collapses and remembers that choice on
+this computer. Below 1024px it is replaced by a **Menu** button that opens an accessible dialog, closed
+with Escape, its Close button or a click outside.
+- Anything technical — shield ids, state codes, timestamps, freshness windows — lives behind a native
+**Technical details** drawer, which works without JavaScript.
+- `GET /api/status` returns the five states; `POST /api/check/:module` runs one check. Both are
+loopback-only and `no-store`; the check route also refuses a foreign origin and an unknown shield with a
+plain `400`.
+- `@axe-core/playwright` checks seven routes, the open palette and the open drawer at two viewports and
+fails on any critical or serious violation. Windows **high-contrast mode** gives each state its own
+border style and keeps the active link outlined, so colour is never the only signal.
 
 ## The native Windows launcher
 
@@ -136,18 +166,19 @@ product definition and the plain-language standard are in [`PRD.md`](PRD.md).
 
 ## Current verified build status
 
-Measured on Windows 11 on 2026-12-07, at Pass 8c:
+Measured on Windows 11 on 2026-12-07, at Pass 9:
 
 | Check | Result |
 | --- | --- |
 | TypeScript | `npx tsc --noEmit` exit `0` |
 | Lint | `npm run lint` exit `0` |
 | Native build | `npm run build:native` exit `0` with `/warnaserror /langversion:5` |
-| Unit tests | `369 passed` in `24` files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c) |
-| Browser tests | `42 passed` |
+| Unit tests | `378 passed` in `25` files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c + 9 Pass 9) |
+| Browser tests | `82 passed` (42 existing + 40 command centre) |
+| Accessibility | axe: `0` critical and `0` serious violations on seven routes, the palette and the mobile drawer, at `1440×900` and `375×812` |
 | Production build | `npm run build` exit `0` |
 | Native lifecycle | launcher health probe, single instance, token-hash-only state, Job Object teardown on `127.0.0.1:3016` |
-| Ports | `127.0.0.1:3001`–`3016` all `http=000` after teardown |
+| Ports | `127.0.0.1:3001`–`3017` all `http=000` after teardown |
 
 ## Adversarial benchmark
 

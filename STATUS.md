@@ -1,9 +1,8 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 8c — COMPLETE (Native C# 5 `WonderGuard.exe` Launcher, `wg-helper.exe`, Native Build Bridge)**.
-Last completed pass: **Pass 8c — COMPLETE**.
-Next pass: **Pass 9 — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`,
-`127.0.0.1:3017`, `LOCKED`**.
+Current pass: **Pass 9 — COMPLETE (Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Accessibility Gates)**.
+Last completed pass: **Pass 9 — COMPLETE**.
+Next pass: **Pass 10 — Module 2 `clip` Copy & Paste engine and CLI, `127.0.0.1:3018`, `LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -34,8 +33,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 8a | 3014 | Core contracts and security kernels | `COMPLETE` |
 | 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `COMPLETE` |
 | 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `COMPLETE` |
-| 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` — next |
-| 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` |
+| 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `COMPLETE` |
+| 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` — next |
 | 13–15 | 3021–3023 | `host` — PC & Startup: engine, UI, E2E | `LOCKED` |
 | 16–18 | 3024–3026 | `drop` — Downloads & Files: engine, UI, E2E | `LOCKED` |
 | 19–21 | 3027–3029 | `mail` — Email Checker: engine, UI, E2E | `LOCKED` |
@@ -172,6 +171,28 @@ asserts the child server dies with it (`http=000`).
 Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`, `playwright.config.ts`,
 `next.config.ts`, `benchmarks/baseline.json`. No page or route changed.
 
+### Pass 9 — Zero-Jargon Command Centre, `Ctrl+K` Palette, Axe Accessibility Gates
+
+Delivered under `src/lib/dashboard/`, `src/app/`, `src/components/` and `tests/`:
+
+| File | Responsibility |
+| --- | --- |
+| `src/lib/dashboard/module-status.ts` | `getAllModuleStatuses`, `getModuleStatus`, `runModuleQuickCheck`, `nextRecommendedAction`; truthful `slop` evidence, recorded runtime states, canonical order |
+| `src/lib/core/contracts.ts` | `ModuleStatus` interface implemented from D.1 |
+| `src/app/api/status/route.ts` | `GET /api/status`, five statuses, `no-store`, loopback-only |
+| `src/app/api/check/[module]/route.ts` | `POST /api/check/:module`, loopback + same-origin, unknown module `400` |
+| `src/components/shell/**` | `PrimaryNav` (six shields, tools group, trigger, mobile drawer), `SubViewRail`, `CommandPalette`, `TechnicalDetailsDrawer`, `ModuleStateBadge`, updated `AppShell` |
+| `src/components/command-centre/**` | Home answer banner, five status cards, shared shield page, quick-check control |
+| `src/app/{apps,paste,pc,downloads,email}/page.tsx`, `src/app/page.tsx` | Six command-centre screens; legacy tools remain intact under the same shell |
+| `src/app/globals.css` | `forced-colors` rules for badge border styles, active nav, focus, dialog and rail |
+| `tests/unit/dashboard/command-centre.test.ts` | 9 tests: status service, routes, static hygiene |
+| `tests/e2e/command-centre.spec.ts` | 40 tests: nav, rail, drawer, `Ctrl+K`, zero jargon, axe, forced colours on its own `3017` server |
+| `package.json`, `ARCHITECTHANDOFF.md` C.1 | `@axe-core/playwright`; `TEXT_MUTED` raised to `#8A93A6` for WCAG AA |
+
+Tests added: 9 Vitest and 40 Playwright. The existing 42 Playwright tests and all 369 earlier unit tests
+still pass unchanged. The Pass 9 spec spawns and kills its own server on `127.0.0.1:3017` with a
+temporary `WONDERGUARD_HOME`.
+
 ---
 
 ## 3. Pass Log
@@ -185,6 +206,7 @@ Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`,
 | 8a | 2026-12-06 | `COMPLETE` | 304 Vitest (19 files: 208 Module 1 + 96 new) and 42 Playwright green; `tsc`/lint/build exit 0; 9 kernels + proxy session guard; 3014 smoke `200` / `302`+cookie / `403`; `3001–3014 http=000` |
 | 8b | 2026-12-07 | `COMPLETE` | 359 Vitest (23 files: 208 + 96 + 55) and 42 Playwright green; `tsc`/lint/build exit 0; `wonderguard` CLI + migration + `doctor` + manifest; README rewritten; `3001–3015 http=000` |
 | 8c | 2026-12-07 | `COMPLETE` | 369 Vitest (24 files: 208 + 96 + 55 + 10) and 42 Playwright green; `tsc`/lint/`build:native`/build exit 0; `WonderGuard.exe` + `wg-helper.exe`; notepad `trusted`, copy `unsigned`, MOTW `zoneId=3`; launcher lifecycle and Job Object teardown on `3016`; `3001–3016 http=000` |
+| 9 | 2026-12-07 | `COMPLETE` | 378 Vitest (25 files: 208 + 96 + 55 + 10 + 9) and 82 Playwright green; `tsc`/lint/`build:native`/build exit 0; six screens, rail, drawer, `Ctrl+K`; axe 0 critical/serious on 7 routes + palette + drawer; forced colours; `3001–3017 http=000` |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -663,7 +685,58 @@ run against real Windows files, not fixtures.
 
 ---
 
-## 9. Where the Rest Lives
+## 9. Pass 9 Verification Evidence
+
+```text
+npx tsc --noEmit     → TSC_EXIT=0
+npm run lint         → LINT_EXIT=0   (--max-warnings=0)
+npm run build:native → BUILD_NATIVE_EXIT=0
+npm run build        → BUILD_EXIT=0
+
+npx vitest run
+→ Test Files  25 passed (25)
+  Tests  378 passed (378)
+
+npx playwright test
+→ 82 passed (39.6s)   (42 existing + 40 new)
+```
+
+Accessibility, measured with `AxeBuilder` (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) at
+`1440×900` and `375×812`:
+
+```text
+/          → 0 critical, 0 serious
+/apps      → 0 critical, 0 serious
+/paste     → 0 critical, 0 serious
+/pc        → 0 critical, 0 serious
+/downloads → 0 critical, 0 serious
+/email     → 0 critical, 0 serious
+/status    → 0 critical, 0 serious
+palette open, drawer open → 0 critical, 0 serious
+```
+
+Behavioural evidence: six primary links carry `aria-current="page"` on their own route; the rail toggles
+`aria-expanded` and persists `wonderguard.rail.collapsed.v1`; `Ctrl+K` opens the palette, filters
+`secrets` and navigates to `/secrets` on Enter; `Escape` closes the drawer and restores the menu
+button; five home cards expose only the five permitted state words; `Technical details` expands.
+
+Forced colours (`page.emulateMedia({ forcedColors: "active" })`): five badge states measured as
+`double`, `dashed`, `solid`, `dotted`, `dashed` with non-zero border widths, and the active nav link
+keeps a visible outline.
+
+Port teardown:
+
+```text
+3001=000 ... 3016=000 3017=000
+```
+
+Not verified: no Wave 2 engine exists yet, so `/paste`, `/pc`, `/downloads` and `/email` correctly show
+`Not Checked Yet`; their check buttons answer with that status and change nothing. No screen-reader
+session was run; the accessibility claim is axe plus keyboard and focus assertions, not a human audit.
+
+---
+
+## 10. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |

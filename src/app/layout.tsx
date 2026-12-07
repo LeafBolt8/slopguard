@@ -7,9 +7,9 @@ import { CSS_VARIABLES } from "@/lib/constants/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SlopGuard — Local AI Supply-Chain & Secret Firewall",
+  title: "Wonder Guard — Plain-English Safety Checks for This PC",
   description:
-    "A local-first firewall that catches slopsquatted dependencies and staged secrets before they reach a commit.",
+    "Five local shields for apps, copied text, startup, downloads and email. Nothing is uploaded and no account is required.",
   icons: {
     icon: "/favicon.ico",
   },
