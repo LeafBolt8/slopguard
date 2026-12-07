@@ -633,6 +633,9 @@ Decisions and deviations recorded honestly:
    earlier session held the single-instance mutex; it was cleared and the native suite passed twice. No
    native source changed in this pass.
 
+Committed as `dde9322` and pushed: `edf1424..dde9322  main -> main`; `git push origin --tags`
+reported `Everything up-to-date`; `git status --short --branch` shows `## main...origin/main`.
+
 Not verified: no screen reader was used, so the accessibility evidence is axe plus keyboard and focus
 assertions; the four Wave 2 shields correctly show `Not Checked Yet` and their check control changes
 nothing until Passes 10–21 ship their engines.

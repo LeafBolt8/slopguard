@@ -789,7 +789,7 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 | Status | `COMPLETE` |
 | Completion date | `2026-12-07` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) → Pass 9 commit on `main`; all pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → `e307b86` (8c) → `dde9322` (9) on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |

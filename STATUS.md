@@ -730,6 +730,16 @@ Port teardown:
 3001=000 ... 3016=000 3017=000
 ```
 
+Commit and push:
+
+```text
+[main dde9322] feat(pass-9): build zero-jargon command centre shell, Ctrl+K palette, and axe accessibility gates
+ 32 files changed, 2691 insertions(+), 88 deletions(-)
+   edf1424..dde9322  main -> main
+Everything up-to-date   (tags)
+## main...origin/main
+```
+
 Not verified: no Wave 2 engine exists yet, so `/paste`, `/pc`, `/downloads` and `/email` correctly show
 `Not Checked Yet`; their check buttons answer with that status and change nothing. No screen-reader
 session was run; the accessibility claim is axe plus keyboard and focus assertions, not a human audit.
