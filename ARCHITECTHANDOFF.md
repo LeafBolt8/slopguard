@@ -5,13 +5,13 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 8a complete — core contracts and security kernels. Pass 8a adds the shared
-`Finding`/`Incident`/manifest contracts, deterministic SARIF 2.1.0 export, the single-writer store under
-`%LOCALAPPDATA%\WonderGuard\`, and the sanitizer, path, limits, spawn, worker and session kernels. It
-changes no Module 1 behaviour: the guard is a passthrough unless the launcher sets a launch token.
+Document status: Pass 8b complete — unified `wonderguard` CLI, `.slopguard/` migration, read-only
+`doctor`, reversible install manifest and a verified `README.md`. Pass 8a supplied the shared contracts
+and security kernels this pass builds on; Pass 8b adds no page or route and changes no Module 1
+behaviour except the one required `slopguard` deprecation note on stderr.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
-commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8a. Passes 7 and
+commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8b. Passes 7 and
 7.5 changed documentation, skills and archive only. Host facts measured in Pass 7.5 stay in Section H.
 
 ---
@@ -113,9 +113,10 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
-**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) is `COMPLETE`; its
-modules, gates and smoke evidence are Section I. **Pass 8b (`127.0.0.1:3015` — Unified `wonderguard` CLI,
-`.slopguard/` migration, `doctor`, install manifest) is `LOCKED` and is the next pass.**
+**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) and Pass 8b
+(`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest) are
+`COMPLETE`; their modules, gates and smoke evidence are Sections I and J. **Pass 8c (`127.0.0.1:3016` —
+Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) is `LOCKED` and is the next pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -375,6 +376,12 @@ push output and the post-push `git status --short --branch` line showing `Your b
 4. If the push is rejected (non-fast-forward), stop and report verbatim. Do not merge, rebase or pull to
    make it fit.
 5. Record the pushed SHA and the push output in `STATUS.md` and in the pass log in `HANDOFF.md`.
+
+**Mandatory `README.md` sync before every commit and push (standing rule, Pass 8b through Pass 23).**
+Every verified pass updates `README.md` before it stages anything: the commands that actually work, the
+shields that have actually shipped with their truthful status, and the measured pass and test counts. The
+README is part of the pass commit, not a follow-up. A README that describes an older build is a failed
+gate.
 
 ---
 
@@ -667,11 +674,15 @@ rewriting that schema.
 Locked for Pass 8b:
 
 ```
-wonderguard check <pkg...> [--offline] [--json]
-wonderguard audit [--manifest <path>] [--offline] [--json]
-wonderguard scan-staged [--json]
-wonderguard install-hook [--force]
-wonderguard ui [--port <n>] [--open|--no-open]
+wonderguard status [--json]
+wonderguard doctor [--json]
+wonderguard migrate [--project <dir>] [--dry-run] [--keep-legacy] [--json]
+wonderguard uninstall --dry-run [--json]
+wonderguard slop check <pkg...> [--offline] [--json]
+wonderguard slop audit [--manifest <path>] [--offline] [--json]
+wonderguard slop scan-staged [--json]
+wonderguard slop install-hook [--force]
+wonderguard slop ui [--port <n>] [--open|--no-open]
 wonderguard scan-text [--json]            # stdin
 wonderguard inspect-url <url> [--json]
 wonderguard watch [--module clip|drop]
@@ -697,7 +708,10 @@ export const EXIT_CODES = {
 
 `--json` writes one document to `stdout` and nothing else; diagnostics go to `stderr`. `--offline` uses
 the deterministic mock and must be byte-identical across runs. `slopguard` remains as a stderr-only
-deprecation shim for one release, exiting with the same code.
+deprecation shim for one release, exiting with the same code. Pass 8b implements this surface in
+`src/cli/wonderguard.ts`: Module 1 verbs hang off `wonderguard slop ...`, and `uninstall` is dry-run only
+until a later pass adds an explicit confirmation flag. `--sarif` is reserved and refused with exit `2`
+while no command produces a findings report.
 
 ### D.5 Supply-Chain Scoring and Secret Rules
 
@@ -762,24 +776,24 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 8a — Core Contracts & Security Kernels |
+| Pass | 8b — Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest |
 | Status | `COMPLETE` |
-| Completion date | `2026-12-06` (exact clock is the commit on `main`; the SHA is read from `git log`) |
+| Completion date | `2026-12-07` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → Pass 8a commit on `main`; all pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → Pass 8b commit on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
 | Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Tests | 304 Vitest passing in 19 files (208 Module 1 + 96 Pass 8a); 42 Playwright passing |
-| Port | `127.0.0.1:3014` smoke-tested in production mode, then torn down; `3001–3014` all `http=000` |
-| Next pass | **Pass 8b — Unified `wonderguard` CLI, migration, `doctor`, install manifest, `127.0.0.1:3015`, `LOCKED`** |
+| Tests | 359 Vitest passing in 23 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b); 42 Playwright passing |
+| Port | `127.0.0.1:3015` exercised by the CLI smoke in a temporary store, then torn down; `3001–3015` all `http=000` |
+| Next pass | **Pass 8c — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`, `127.0.0.1:3016`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 8a gate evidence:** recorded in `STATUS.md` §6 and repeated verbatim in the Pass 8a execution log
-in `HANDOFF.md` §11. Pass 7.5 evidence stays in `STATUS.md` §5 and `HANDOFF.md` §10; Pass 7 evidence in
-`STATUS.md` §4 and `HANDOFF.md` §9.
+**Pass 8b gate evidence:** recorded in `STATUS.md` §7 and repeated verbatim in the Pass 8b execution log
+in `HANDOFF.md` §11. Pass 8a evidence stays in `STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5 evidence in
+`STATUS.md` §5 and `HANDOFF.md` §9; Pass 7 evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
 
 ---
 
@@ -1079,3 +1093,84 @@ Production smoke on `127.0.0.1:3014`: `/` = `200` and `/status` = `200` with no 
 - No E2E case for the token flow. It is covered by 21 unit cases over the pure decision function plus the
   production curl smoke; a Playwright run with a token would need its own server boot, and Pass 8b owns
   the launcher that sets that variable in the first place.
+
+---
+
+## Section J — Pass 8b: Unified CLI, Migration, `doctor`, Install Manifest
+
+Pass 8b turns the shared kernels into one command a person can run, adds the reversible install record
+and the copy-verify move off `.slopguard/`, and makes `README.md` describe the build that exists. It adds
+no page, component, route or middleware change.
+
+### J.1 Modules
+
+| File | Responsibility | Test file |
+| --- | --- | --- |
+| `src/lib/core/migration.ts` | `migrateLegacySlopguardDir`, `MigrationResult`, `ensureMigratedDirIgnored` — dry-run list with bytes and SHA-256, copy-verify every file, remove the legacy folder only on a full match, idempotent `already_migrated`, LF `.gitignore` entry | `tests/unit/core/migration.test.ts` |
+| `src/lib/core/install-manifest.ts` | `getInstallManifestPath`, `readInstallManifest`, `recordManifestEntry`, `removeManifestEntry`, `buildManifestEntryId`, `buildUninstallPlan` — atomic writes, dedupe by `kind:path`, sorted deterministic plan | `tests/unit/core/install-manifest.test.ts` |
+| `src/lib/core/doctor.ts` | `runDoctorDiagnostics`, `DoctorProbeRunner`, `collectHostFacts`, `buildDoctorReport`, and the Defender / Smart App Control / profile / execution-policy parsers | `tests/unit/core/doctor.test.ts` |
+| `src/cli/wonderguard.ts` | `runWonderGuardCli`, `status`, `doctor`, `migrate`, `uninstall --dry-run`, `slop` forwarding, `--json`, `--help`, `--version`, exit `0/1/2/3` | `tests/unit/cli/wonderguard-cli.test.ts` |
+| `src/cli/entrypoint.ts` | `isDirectExecution`, shared so importing a CLI never starts it | covered by both CLI suites |
+| `src/cli/index.ts` | `runSlopguardCli` export, `SLOPGUARD_DEPRECATION_NOTE`, direct-execution guard | `tests/unit/cli/wonderguard-cli.test.ts` + `supply-chain-cli.test.ts` |
+| `src/lib/core/store.ts` | `getWonderGuardHomeDir(env?)` accepts an explicit environment map; existing callers unchanged | `tests/unit/core/store.test.ts` still green |
+| `package.json` | `bin.wonderguard` alongside `bin.slopguard` | — |
+
+### J.2 Invariants This Pass Enforces
+
+1. **A migration never trades an only copy for a hope.** Every file is copied, re-read and compared by
+   SHA-256 and byte length. A single mismatch returns `hash_mismatch`, leaves `.slopguard/` untouched and
+   exits `1`.
+2. **A dry run is read-only.** `migrate --dry-run` does not create `.wonderguard/` and does not touch
+   `.gitignore`.
+3. **`doctor` never changes the machine.** It creates no folder, writes no registry value, changes no
+   execution policy and never writes a PowerShell profile. A missing store folder is checked against its
+   nearest existing parent with `accessSync`, not by creating it.
+4. **`IsTamperProtected` is the field; `TamperProtection` does not exist.** The parser accepts the probe key
+   and the raw PowerShell property spelling, and deliberately has no alias for the absent field.
+5. **`uninstall` cannot delete.** The only implemented path prints `buildUninstallPlan`; without
+   `--dry-run` it still prints the plan, says `Nothing was removed`, and exits `2`.
+6. **The manifest is reversible by construction.** Every entry carries `kind`, `path`, `reversible`,
+   `checksum` and `previousValue`, and the plan is sorted by id so two runs are identical.
+7. **Terminal output still goes through the sanitizer.** The `no-restricted-syntax` rule covers
+   `src/cli/**`; `wonderguard.ts` writes only through `safeWriteStdout` / `safeWriteStderr`.
+8. **One `README.md` describes one build.** The standing rule in A.5 and `HANDOFF.md` §2 makes README sync
+   part of every pass commit through Pass 23.
+
+### J.3 Measured Result
+
+```text
+npx tsc --noEmit   → exit 0
+npm run lint       → exit 0
+npx vitest run     → 23 files, 359 passed (208 Module 1 + 96 Pass 8a + 55 Pass 8b)
+npm run build      → exit 0 (ƒ Proxy (Middleware))
+npx playwright test→ 42 passed (16.9s)
+```
+
+CLI smoke, with `WONDERGUARD_HOME` pointed at a temporary folder: `doctor` exit `0` with seven `Fine`
+rows; `status` exit `0` with `Apps & Code` at `Ready to Check`; `uninstall --dry-run` exit `0` with
+`Nothing was removed.`; `migrate --project . --dry-run` exit `0` listing one 68703-byte file. The real
+`%LOCALAPPDATA%\WonderGuard` still does not exist, and `3001`–`3015` all report `http=000`.
+
+### J.4 Decisions and Deviations Recorded
+
+1. **`InstallManifestEntry` has no id, so ids are derived.** `buildManifestEntryId` returns
+   `kind:path`; the frozen Pass 8a contract was not amended and no hidden field was persisted.
+2. **`doctor` reads the raw property names too.** The first green run proved the parser only understood
+   the probe's uppercase keys; it now matches either spelling, which is what made the Pass 7.5 verbatim
+   output usable in a test.
+3. **Two pre-existing CLI assertions were tightened.** The mandated `slopguard` note occupies the first
+   stderr line, so `supply-chain-cli.test.ts` now asserts that exact note instead of an empty stream.
+4. **Pass 6.4 rotated to `PASS_ARCHIVE.md` verbatim**, as the `HANDOFF.md` header promised when 8b landed.
+5. **`--sarif` is refused with exit `2`.** No 8b command produces findings, and a flag that silently does
+   nothing would be a false promise.
+6. **`README.md` was rewritten, not patched.** It now leads with the five shields, the everyday commands,
+   the privacy limits and the measured build status, and keeps the benchmark markers the bench writer
+   depends on.
+
+### J.5 What Pass 8b Deliberately Does Not Do
+
+- No real uninstall, no confirmation flag and no removal code path.
+- No PowerShell profile write or guard block; `doctor` only reports the profile it finds.
+- No native launcher, Job Object, Mutex or browser launch — Pass 8c.
+- No SARIF output from any command; the mapper exists from Pass 8a, the CLI surface does not use it yet.
+- No page or route change: `src/app/**`, `src/components/**` and `src/proxy.ts` are untouched.

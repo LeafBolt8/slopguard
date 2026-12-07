@@ -1,9 +1,9 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 8a — COMPLETE (Core Contracts & Security Kernels)**.
-Last completed pass: **Pass 8a — COMPLETE**.
-Next pass: **Pass 8b — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest,
-`127.0.0.1:3015`, `LOCKED`**.
+Current pass: **Pass 8b — COMPLETE (Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest)**.
+Last completed pass: **Pass 8b — COMPLETE**.
+Next pass: **Pass 8c — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`, `127.0.0.1:3016`,
+`LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -32,8 +32,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 7 | 3012 | Re-baseline delta: PRD, threat model, roadmap lock, archive, skill audit | `COMPLETE` |
 | 7.5 | 3013 | Read-only Windows 11 environment spike | `COMPLETE` |
 | 8a | 3014 | Core contracts and security kernels | `COMPLETE` |
-| 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `LOCKED` — next |
-| 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `LOCKED` |
+| 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `COMPLETE` |
+| 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `LOCKED` — next |
 | 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` |
 | 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` |
 | 13–15 | 3021–3023 | `host` — PC & Startup: engine, UI, E2E | `LOCKED` |
@@ -47,17 +47,6 @@ Every deliverable and exit gate per pass is defined once in `ARCHITECTHANDOFF.md
 ---
 
 ## 2. Active Pass Deliverables
-
-### Pass 6.4 — Project Status tab and plain-English telemetry
-
-Delivered: `getProjectsProtectionStatus` (hook generation, `AGENTS.md` rule, scan age, `package.json`
-drift), `GET /api/project/status`, `/status` per-project cards with Protect/Refresh, five-tab
-plain-English navigation, and a revamp of `/`, `/supply-chain`, `/secrets` and `/benchmark` so everyday
-language leads and every rule id, weight, score and digest remains available. `DEFAULT_UI_PORT` `3010`.
-
-Gate: 205 unit tests, 40 E2E on `127.0.0.1:3010`, `tsc` / lint / build exit `0`, zero inline hex, zero
-overflow at both viewports. Not verified then: the Protect/Refresh buttons were never clicked in E2E,
-because a click runs a live audit against real project folders.
 
 ### Pass 6.5 — `/status` shell-guard state sync
 
@@ -95,7 +84,7 @@ Not modified: `package.json`, `src/`, `tests/`, `playwright.config.ts`, `next.co
 
 ### Pass 7.5 — Read-Only Windows 11 Environment Spike
 
-Delivered: measured host facts in `ARCHITECTHANDOFF.md` Section H and pass log in `HANDOFF.md` §10. No
+Delivered: measured host facts in `ARCHITECTHANDOFF.md` Section H and pass log in `HANDOFF.md` §9. No
 application file, config, `README.md`, host profile, registry key, Git hook or Defender setting was
 changed; the probe's only writes were five generated files inside a GUID-named `$env:TEMP` folder that was
 removed in a `finally` block.
@@ -144,6 +133,26 @@ the sanitizers so that rule starts green.
 Not modified: `tests/e2e/**`, `playwright.config.ts`, `next.config.ts`, `benchmarks/baseline.json`,
 `README.md`. No page, component or route changed.
 
+### Pass 8b — Unified `wonderguard` CLI, migration, `doctor`, install manifest
+
+Delivered under `src/lib/core/`, `src/cli/` and `tests/unit/`:
+
+| File | Responsibility |
+| --- | --- |
+| `src/lib/core/migration.ts` | `migrateLegacySlopguardDir`: dry-run sizes/digests, copy-verify SHA-256, legacy folder removed only on a full match, idempotent `already_migrated`, LF `.gitignore` entry |
+| `src/lib/core/install-manifest.ts` | atomic `install-manifest.json`, dedupe by `kind:path`, `removeManifestEntry`, deterministic `buildUninstallPlan` |
+| `src/lib/core/doctor.ts` | injectable probe runner, real read-only probes, seven plain-English checks, Defender/SAC/profile/policy parsers |
+| `src/cli/wonderguard.ts` | `status`, `doctor`, `migrate`, `uninstall --dry-run`, `slop` forwarding; `--json`, `--help`, `--version`; exit `0/1/2/3` |
+| `src/cli/index.ts` | `runSlopguardCli` export, stderr deprecation note, direct-execution guard |
+| `src/cli/entrypoint.ts` | `isDirectExecution`, shared by both CLIs |
+| `package.json` | `bin.wonderguard` added alongside `bin.slopguard` |
+
+Tests added: 55 (9 migration, 11 install manifest, 16 doctor, 19 CLI). `README.md` was rewritten in plain
+English with the five shields, everyday commands, privacy limits and the measured build status.
+
+Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`, `playwright.config.ts`,
+`next.config.ts`, `benchmarks/baseline.json`. No page or route changed.
+
 ---
 
 ## 3. Pass Log
@@ -155,6 +164,7 @@ Not modified: `tests/e2e/**`, `playwright.config.ts`, `next.config.ts`, `benchma
 | 7 | 2026-12-06 | `COMPLETE` | 79 skills mirrored with identical hashes; 0 hidden characters in executable code; Sections A–G present; zero placeholders; no `.tmp-*`; `3001–3012 http=000`; 208 Vitest still green |
 | 7.5 | 2026-12-06 | `COMPLETE` | `csc.exe` C# 5 compile exit 0 in `1018 ms`; SAC `0`; Defender left the probe binary intact; PS cold start median `1004 ms`; profiles OneDrive-redirected and absent; `CurrentUser RemoteSigned`; `PROBE_TEMP_CLEANED=YES`; Sections A–H; `3001–3013 http=000`; 208 Vitest green |
 | 8a | 2026-12-06 | `COMPLETE` | 304 Vitest (19 files: 208 Module 1 + 96 new) and 42 Playwright green; `tsc`/lint/build exit 0; 9 kernels + proxy session guard; 3014 smoke `200` / `302`+cookie / `403`; `3001–3014 http=000` |
+| 8b | 2026-12-07 | `COMPLETE` | 359 Vitest (23 files: 208 + 96 + 55) and 42 Playwright green; `tsc`/lint/build exit 0; `wonderguard` CLI + migration + `doctor` + manifest; README rewritten; `3001–3015 http=000` |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -495,7 +505,66 @@ belongs to the Pass 8b launcher. The quarantine, archive and email parsers that 
 
 ---
 
-## 7. Where the Rest Lives
+## 7. Pass 8b Verification Evidence
+
+```text
+npx tsc --noEmit
+→ TSC_EXIT=0
+
+npm run lint
+→ LINT_EXIT=0      (no-restricted-syntax active for src/lib/core, src/lib/modules, src/cli)
+
+npx vitest run
+→ Test Files  23 passed (23)
+  Tests  359 passed (359)
+
+npm run build
+→ BUILD_EXIT=0
+  ƒ Proxy (Middleware)
+
+npx playwright test
+→ 42 passed (16.9s)
+```
+
+CLI smoke, each command with `WONDERGUARD_HOME` pointed at a `mktemp` folder:
+
+```text
+wonderguard doctor
+→ exit 0, seven "Fine" rows, "No problems found."
+  Fine  The program that runs Wonder Guard — Version v24.22.0 is installed and ready.
+  Fine  Windows app protection — Smart App Control is off ...
+  Fine  Your PowerShell profile — kept in OneDrive at C:\Users\leafb\OneDrive\...
+  Fine  Script permissions — Windows allows local scripts for your account ("RemoteSigned").
+
+wonderguard status
+→ exit 0
+  Apps & Code        Ready to Check
+  Copy & Paste       Not Checked Yet
+  PC & Startup       Not Checked Yet
+  Email Checker      Not Checked Yet
+  Downloads & Files  Not Checked Yet
+
+wonderguard uninstall --dry-run
+→ exit 0, "Wonder Guard has not recorded anything it created on this PC." / "Nothing was removed."
+
+wonderguard migrate --project . --dry-run
+→ exit 0, "Files: 1 (68703 bytes)" / "This was a dry run. Nothing was changed."
+```
+
+Isolation and teardown:
+
+```text
+ls %LOCALAPPDATA%\WonderGuard → No such file or directory
+3001=000 ... 3015=000 (fifteen ports)
+```
+
+Not verified: no real uninstall ran, because this build only prints the plan; the OneDrive PowerShell
+profile is read, never written; and `doctor` ran on this one host, whose Smart App Control is Off, so no
+Enforcement machine was exercised.
+
+---
+
+## 8. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |

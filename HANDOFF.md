@@ -7,11 +7,10 @@ This file holds the operating rules for whoever picks up the terminal next, plus
 Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff (Windows 11 Terminal
 Executor) runs commands, gates, UI audits where required, and document updates.
 
-Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`. The active window keeps Passes 6.4, 6.5, 7, 7.5
-and 8a. Pass 6.4 stays one extra pass because Pass 8b's `.slopguard/` migration and `doctor` re-read the
-project-status contracts that log records; it rotates to the archive when 8b lands. Pass 8a is `COMPLETE`
-and **Pass 8b (`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install
-manifest) is the next `LOCKED` pass**.
+Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`, and Pass 6.4 joined them when Pass 8b landed.
+The active window keeps Passes 6.5, 7, 7.5, 8a and 8b. Pass 8b is `COMPLETE` and **Pass 8c
+(`127.0.0.1:3016` — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) is the next `LOCKED`
+pass**.
 
 ---
 
@@ -76,6 +75,10 @@ Local storage rules:
 12. Any test that touches the store sets `WONDERGUARD_HOME` to a fresh `mkdtemp` directory in
     `beforeEach` and removes it in `afterEach`. The real `%LOCALAPPDATA%\WonderGuard\` is never written by
     a test, and `getWonderGuardHomeDir()` honours the override before anything else.
+13. **Mandatory `README.md` sync before every commit and push.** Every verified pass from 8b through 23
+    updates `README.md` first — the commands that actually work, the shields that actually shipped, and
+    the measured pass and test counts — then commits it with the pass and pushes `main`. A README that
+    describes an older build is a failed gate, not stale documentation.
 
 ## 3. Verified Skill Usage Matrix
 
@@ -210,41 +213,7 @@ The full execution logs, deliverables, dates, commit SHAs and verbatim gate outp
 to know why a Module 1 contract exists, which hardening fix came from which failure, or what a gate
 printed on the day.
 
-## 7. Pass 6.4 Execution Log — Project Status Tab & Plain-English Telemetry
-
-Objective: one place that answers "do I need to run Protect My Project again?", in everyday words, plus a
-sweep of the four existing tabs so jargon no longer leads.
-
-Delivered:
-- `src/lib/project/project-status.ts`: `getProjectsProtectionStatus({ baseParentDir, centralRoot, homeDir,
-  psProfilePaths })`, returning `hookStatus`, `hasAgentGuard`, `lastScanAt`, `lastScanSummary`,
-  `packageJsonChangedSinceScan`, `protectionLevel`, `statusHeadline` and `rerunAdvice`.
-- `src/lib/dashboard/plain-english.ts`: client-safe `formatProjectScanTime` (UTC) and `describeProjectScan`.
-- `GET /api/project/status` + `handleProjectStatus`: loopback only, `no-store`, no client-supplied root.
-- `/status`: `ProjectStatusView` with the terminal-guard card and per-project Protect/Refresh cards.
-- `PrimaryNav`: Overview, Project Status, App Packages, Passwords & Secrets, Self-Test, with
-  `aria-current="page"`; wraps instead of scrolling so 375 px never overflows.
-- `views.tsx`: `/` reduced to two sections (Quick Protect; Your Safety Summary).
-- `DEFAULT_UI_PORT` `3010`; launcher, Playwright config, CLI help and test origins follow.
-
-Gate evidence:
-
-```text
-npm test             → 205 passed (14 files)
-npx tsc --noEmit     → TSC_EXIT=0
-npm run lint         → LINT_EXIT=0
-npm run build        → BUILD_EXIT=0 (ƒ /api/project/status, ƒ /status)
-npx playwright test  → 40 passed (17.1s) on http://127.0.0.1:3010
-ZERO_INLINE_HEX_CONFIRMED · PUBLIC_LOWERCASE_CONFIRMED · RUNTIME_REMOVED=yes
-find . -maxdepth 3 -name ".tmp-*" → no output
-3001–3010            → http=000
-```
-
-Not verified at the time: the Protect/Refresh buttons were rendered and asserted, never clicked, because
-a click runs a live audit and rewrites real project folders. The install path is covered by unit tests
-with injected temporary homes.
-
-## 8. Pass 6.5 Execution Log — `/status` Shell-Guard State Sync
+## 7. Pass 6.5 Execution Log — `/status` Shell-Guard State Sync
 
 Objective: stop the terminal card contradicting itself after its own button was pressed (`GIT BASH` and
 `POWERSHELL` reading `Off` beside "terminal protection is on" and a **Refresh Terminal Auto-Guard**
@@ -282,7 +251,7 @@ find . -maxdepth 3 -name ".tmp-*" → no output
 Not verified: the click was exercised only against a mocked `/api/project/shell-guard`, so no real
 `~/.bashrc` or PowerShell profile was written by the test.
 
-## 9. Pass 7 Execution Log — Re-Baseline Delta
+## 8. Pass 7 Execution Log — Re-Baseline Delta
 
 Objective: make the documentation describe the product that now exists (five modules, one honest UI,
 native launchers), state the threat model's limits without flinching, rotate the historical logs out of
@@ -350,7 +319,7 @@ Observations worth carrying into Pass 7.5 and 8a:
 4. `ARCHITECTHANDOFF.md` is now the only place the roadmap is defined; `STATUS.md` and `HANDOFF.md`
    mirror it. If a later pass changes a port, all three change in the same commit.
 
-## 10. Pass 7.5 Execution Log — Read-Only Windows 11 Environment Spike
+## 9. Pass 7.5 Execution Log — Read-Only Windows 11 Environment Spike
 
 Objective: replace assumptions about the host with measurements, because Pass 8b (`doctor`, profile
 checks) and Pass 8c (`csc.exe` build flags, direct `node.exe` spawn) both depend on facts no document
@@ -425,7 +394,7 @@ Observations worth carrying into Pass 8a and 8b:
 3. A `RemoteSigned` user policy plus `OneDrive`-hosted profile paths is the normal Windows 11 home
    configuration, not an edge case. Pass 8b's `doctor` treats it as the default case.
 
-## 11. Pass 8a Execution Log — Core Contracts & Security Kernels
+## 10. Pass 8a Execution Log — Core Contracts & Security Kernels
 
 Objective: one shared foundation under `src/lib/core/` — contracts, SARIF, the single-writer store, and
 six security kernels — without changing a page, a route or a Module 1 behaviour.
@@ -490,3 +459,73 @@ Observations for Pass 8b:
    never inline.
 3. `evaluateSessionRequest` is a pure function over a `Request`. Any later middleware change should be
    tested there, not through a browser boot.
+
+## 11. Pass 8b Execution Log — Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest
+
+Objective: one command for the product, a copy-verify move off the old `.slopguard` folder, a read-only
+`doctor`, a reversible install record, and a README that describes the build that actually exists.
+
+TDD: four suites were written first under `tests/unit/core/` and `tests/unit/cli/` and run before any
+module existed — `4 failed (4)`, `Tests no tests`, every failure `Cannot find module`. The first green
+run carried three real failures, each fixed at the cause:
+1. The status test expected the shields in the README order; the contract's canonical order is
+   `slop, clip, host, mail, drop`, so the test was corrected to follow the contract rather than the code
+   following the test.
+2. `parseDefenderStatus` only accepted the probe's uppercase keys, so the raw Pass 7.5 property names
+   parsed as unknown. It now matches either spelling and still refuses the nonexistent `TamperProtection`
+   field.
+3. Two pre-existing CLI tests asserted an empty stderr; the mandated `slopguard` deprecation note now
+   occupies the first stderr line, so those assertions were tightened to assert the note exactly.
+
+Delivered:
+
+| File | Responsibility |
+| --- | --- |
+| `src/lib/core/migration.ts` | `migrateLegacySlopguardDir` — dry-run file list with sizes and SHA-256, copy-verify every byte, remove the legacy folder only on a full match, idempotent `already_migrated`, `.gitignore` entry with LF endings |
+| `src/lib/core/install-manifest.ts` | atomic `install-manifest.json` read/write, dedupe by `kind:path`, `removeManifestEntry`, deterministic `buildUninstallPlan` |
+| `src/lib/core/doctor.ts` | injectable `DoctorProbeRunner`, real read-only probes, seven plain-English checks, parsers for Defender, Smart App Control, profile and execution policy |
+| `src/cli/wonderguard.ts` | `status`, `doctor`, `migrate`, `uninstall --dry-run`, `slop` forwarding, `--json`, `--help`, `--version`, exit `0/1/2/3` |
+| `src/cli/index.ts` | `runSlopguardCli` export plus the stderr-only deprecation note and a direct-execution guard |
+| `src/cli/entrypoint.ts` | `isDirectExecution`, shared so importing a CLI never runs it |
+| `package.json` | `bin.wonderguard` alongside `bin.slopguard` |
+
+Gates:
+
+```text
+npx tsc --noEmit   → exit 0
+npm run lint       → exit 0
+npx vitest run     → 23 files, 359 passed (208 Module 1 + 96 Pass 8a + 55 Pass 8b)
+npm run build      → exit 0 (ƒ Proxy (Middleware))
+npx playwright test→ 42 passed (16.9s)
+```
+
+Smoke, against a `mktemp` store so the real `%LOCALAPPDATA%\WonderGuard` was never created:
+
+```text
+wonderguard doctor            → exit 0, seven "Fine" checks, "No problems found."
+wonderguard status            → exit 0, Apps & Code Ready to Check, four shields Not Checked Yet
+wonderguard uninstall --dry-run → exit 0, "Nothing was removed."
+wonderguard migrate --dry-run → exit 0, 1 file (68703 bytes), nothing written
+ls %LOCALAPPDATA%\WonderGuard → No such file or directory
+3001–3015                     → http=000
+```
+
+Decisions and deviations recorded honestly:
+
+1. **The manifest has no id in the contract.** `buildManifestEntryId` derives `kind:path` instead of
+   amending the frozen Pass 8a `InstallManifestEntry` shape or adding a hidden persisted field.
+2. **`doctor` reads `IsTamperProtected` and never `TamperProtection`.** The parser accepts the probe key
+   and the raw PowerShell property name, but deliberately has no alias for the field that does not exist.
+3. **`uninstall` is dry-run only in this build.** Without `--dry-run` it prints the same plan, says
+   "Nothing was removed", and exits `2`. No code path deletes a file.
+4. **Two existing test assertions changed.** The `slopguard` note is a new required behaviour, so the two
+   `supply-chain-cli` cases now assert the note by importing the exported constant rather than expecting
+   silence.
+5. **Pass 6.4 was rotated to `PASS_ARCHIVE.md` verbatim**, as the HANDOFF header promised it would be when
+   8b landed.
+6. **`--sarif` is accepted but refused with exit `2`.** No 8b command produces findings, and a flag that
+   silently does nothing would be a false promise.
+
+Not verified: `uninstall` does not remove anything, so no reversal path was exercised end to end; the
+PowerShell profile is read, never written, so the OneDrive write path remains untested; and `doctor` was
+run on this one Windows 11 host, not on a Smart App Control Enforcement machine.

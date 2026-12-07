@@ -11,6 +11,7 @@
 
 import { parseArgs } from "node:util";
 
+import { isDirectExecution } from "@/cli/entrypoint";
 import { AUDIT_SCHEMA_VERSION, EXIT_CODES, MOCK_REGISTRY_REFERENCE_DATE } from "@/lib/constants/security";
 import { safeWriteStderr, safeWriteStdout } from "@/lib/core/terminal-sanitizer";
 import { runStagedSecretScan } from "@/lib/secrets/git-gatekeeper";
@@ -353,11 +354,21 @@ async function main(argv: readonly string[]): Promise<number> {
   }
 }
 
-main(process.argv.slice(2))
-  .then((exitCode) => {
-    process.exitCode = exitCode;
-  })
-  .catch((error: unknown) => {
-    writeError(error instanceof Error ? error.message : "unexpected failure");
-    process.exitCode = EXIT_CODES.RUNTIME_ERROR;
-  });
+/** The Module 1 runner, reused by `wonderguard slop ...` without a second parser. */
+export { main as runSlopguardCli };
+
+export const SLOPGUARD_DEPRECATION_NOTE =
+  "Note: 'slopguard' is now part of 'wonderguard'. Use 'wonderguard slop ...' going forward.\n";
+
+if (isDirectExecution(import.meta.url)) {
+  safeWriteStderr(SLOPGUARD_DEPRECATION_NOTE);
+
+  main(process.argv.slice(2))
+    .then((exitCode) => {
+      process.exitCode = exitCode;
+    })
+    .catch((error: unknown) => {
+      writeError(error instanceof Error ? error.message : "unexpected failure");
+      process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+    });
+}

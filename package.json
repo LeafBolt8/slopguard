@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
+    "wonderguard": "./src/cli/wonderguard.ts",
     "slopguard": "./src/cli/index.ts"
   },
   "description": "Local AI supply-chain and staged-secret firewall for AI-assisted development.",

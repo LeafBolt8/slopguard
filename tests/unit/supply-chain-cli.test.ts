@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { SLOPGUARD_DEPRECATION_NOTE } from "@/cli/index";
 import {
   AUDIT_SCHEMA_VERSION,
   EXIT_CODES,
@@ -246,8 +247,12 @@ describe("slopguard argument handling", () => {
 
     expect(result.status).toBe(EXIT_CODES.RUNTIME_ERROR);
     expect(result.stdout).toBe("");
-    expect(result.stderr.trim().split("\n")).toHaveLength(1);
-    expect(result.stderr).toContain("port");
+
+    const lines = result.stderr.trim().split("\n");
+
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(SLOPGUARD_DEPRECATION_NOTE.trim());
+    expect(lines[1]).toContain("port");
   });
 
   it("exits 2 for an unknown command", () => {
@@ -284,7 +289,7 @@ describe("slopguard argument handling", () => {
     expect(result.status).toBe(EXIT_CODES.PASS);
     expect(result.stdout).toContain("slopguard <command>");
     expect(result.stdout).toContain("--offline");
-    expect(result.stderr).toBe("");
+    expect(result.stderr.trim()).toBe(SLOPGUARD_DEPRECATION_NOTE.trim());
   });
 });
 

@@ -71,14 +71,16 @@ export type ModuleEventRecord = ModuleEvent & {
  * test and every sandbox uses. Otherwise the real location is the Windows
  * per-user local app data directory.
  */
-export function getWonderGuardHomeDir(): string {
-  const override = process.env[HOME_ENV_VAR];
+export function getWonderGuardHomeDir(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
+  const override = env[HOME_ENV_VAR];
 
   if (typeof override === "string" && override.trim().length > 0) {
     return override;
   }
 
-  const localAppData = process.env["LOCALAPPDATA"];
+  const localAppData = env["LOCALAPPDATA"];
   const base =
     typeof localAppData === "string" && localAppData.trim().length > 0
       ? localAppData
