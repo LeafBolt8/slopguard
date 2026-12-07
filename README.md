@@ -33,24 +33,27 @@ was flagged.
 | **Downloads & Files** | Files that arrive from a browser, a chat or an archive. | In Development |
 | **Email Checker** | A saved email file: who really sent it, and where its links go. | In Development |
 
-The shared foundation — the machine-wide store, the safety checks, the command line and the PC
-diagnostics — is built and verified. The four later shields arrive in the passes listed in
-[`ARCHITECTHANDOFF.md`](ARCHITECTHANDOFF.md) Section A.2.
+The shared foundation — the machine-wide store, the safety checks, the command line, the PC diagnostics
+and the native Windows launcher — is built and verified. The four later shields arrive in the passes
+listed in [`ARCHITECTHANDOFF.md`](ARCHITECTHANDOFF.md) Section A.2.
 
 ## Start here
 
-You need Node.js 22 or newer and `npm`. From a clone of this repository:
+You need Node.js 22 or newer and `npm`, on Windows 11. From a clone of this repository:
 
 ```bash
 npm install
-npx tsx src/cli/wonderguard.ts doctor      # is this PC ready?
-npx tsx src/cli/wonderguard.ts status      # what is each shield doing?
-npm run dev                                 # the local dashboard on http://127.0.0.1:3001
+npm run build:native                        # compile the two small Windows helpers
+npm run build                               # build the local dashboard
+npx tsx src/cli/wonderguard.ts doctor       # is this PC ready?
+npx tsx src/cli/wonderguard.ts status       # what is each shield doing?
+native\bin\WonderGuard.exe                  # start the dashboard and open it
 ```
 
-`package.json` also declares the `wonderguard` and `slopguard` commands. Until the native launcher
-ships (Pass 8c), the reliable way to run them from a clone is the `npx tsx src/cli/wonderguard.ts ...`
-form shown above.
+`package.json` also declares the `wonderguard` and `slopguard` commands. Until a packaged installer
+ships, the reliable way to run the TypeScript commands from a clone is the
+`npx tsx src/cli/wonderguard.ts ...` form shown above; the native launcher is a compiled `.exe` and runs
+directly.
 
 ## Everyday commands
 
@@ -64,13 +67,34 @@ form shown above.
 | `wonderguard slop audit` | Scores every package in your project. |
 | `wonderguard slop scan-staged` | Blocks a staged password or key before it reaches a commit. |
 | `wonderguard slop install-hook` | Installs the commit hook that runs that check for you. |
-| `npm run dev` | Serves the local dashboard on `127.0.0.1:3001`. |
+| `npm run dev` | Serves the local dashboard on `127.0.0.1:3001` for development. |
 
 Every command accepts `--json` for one structured result instead of text. Exit codes are the same
 everywhere: `0` clean, `1` findings, `2` bad arguments, `3` an unexpected failure.
 
 The old `slopguard` command still works. It prints one note on stderr and then runs the same code, so
 existing scripts keep working.
+
+## The native Windows launcher
+
+`WonderGuard.exe` starts the local dashboard, gives it a one-time link, and makes sure it cannot
+outlive the window you started. Both programs are small C# 5 sources compiled by the Windows in-box
+compiler — no .NET SDK, no NuGet package, no installer.
+
+| Program | What it does |
+| --- | --- |
+| `native\bin\WonderGuard.exe` | Picks a loopback port, starts the dashboard as its child, waits for a one-time health answer, then opens `http://127.0.0.1:<port>/?t=<token>`. A named Mutex keeps one copy per session; a Windows Job Object with `KILL_ON_JOB_CLOSE` takes the server down with the launcher. |
+| `native\bin\wg-helper.exe` | Read-only Windows facts for the shields: `streams <file>` (alternate streams and Mark-of-the-Web), `verify-trust <file>`, `sockets`, and `clipboard-once` (which refuses to read text a password manager marked as excluded). |
+
+Launcher options: `--port <n>`, `--no-open`, `--app-dir <path>`, `--help`. The launcher writes
+`runtime-state.json` under `%LOCALAPPDATA%\WonderGuard\` with the port, the child process id, and only a
+SHA-256 **hash** of the launch token — never the token itself.
+
+```bash
+npm run build:native
+native\bin\WonderGuard.exe --port 3016 --no-open     # headless, for a test or a script
+native\bin\wg-helper.exe sockets
+```
 
 ### Moving old project data
 
@@ -89,6 +113,10 @@ untouched and the command exits `1`. Running it again after a successful move re
 - **It stays on your computer.** No account, no telemetry, no upload and no runtime AI model. The
   dashboard is a local page that reads local files.
 - **It never asks for administrator rights.** It runs as you and does not install a service or a driver.
+- **The server cannot outlive its launcher.** The child runs inside a Windows Job Object with
+  `KILL_ON_JOB_CLOSE`, so closing or killing `WonderGuard.exe` closes the dashboard immediately.
+- **The launch link is one-use.** The browser gets `?t=<random>`; the server trades it for an
+  `HttpOnly; SameSite=Strict` cookie and refuses a page without it.
 - **It records what it changes.** Every file, hook, profile block or moved file Wonder Guard creates is
   written to `%LOCALAPPDATA%\WonderGuard\install-manifest.json`, together with the action that undoes
   it. `uninstall --dry-run` prints that plan and removes nothing.
@@ -108,17 +136,18 @@ product definition and the plain-language standard are in [`PRD.md`](PRD.md).
 
 ## Current verified build status
 
-Measured on Windows 11 on 2026-12-07, at Pass 8b:
+Measured on Windows 11 on 2026-12-07, at Pass 8c:
 
 | Check | Result |
 | --- | --- |
 | TypeScript | `npx tsc --noEmit` exit `0` |
 | Lint | `npm run lint` exit `0` |
-| Unit tests | `359 passed` in `23` files (208 Module 1 + 96 Pass 8a + 55 Pass 8b) |
+| Native build | `npm run build:native` exit `0` with `/warnaserror /langversion:5` |
+| Unit tests | `369 passed` in `24` files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c) |
 | Browser tests | `42 passed` |
 | Production build | `npm run build` exit `0` |
-| CLI smoke | `doctor`, `status` and `uninstall --dry-run` exit `0` against a temporary store |
-| Ports | `127.0.0.1:3001`–`3015` all `http=000` after teardown |
+| Native lifecycle | launcher health probe, single instance, token-hash-only state, Job Object teardown on `127.0.0.1:3016` |
+| Ports | `127.0.0.1:3001`–`3016` all `http=000` after teardown |
 
 ## Adversarial benchmark
 

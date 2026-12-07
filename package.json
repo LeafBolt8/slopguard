@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3001",
     "build": "next build",
+    "build:native": "npx tsx src/lib/native/build-native.ts",
     "start": "next start -H 127.0.0.1 -p 3001",
     "cli": "tsx src/cli/index.ts",
     "lint": "eslint . --max-warnings=0",

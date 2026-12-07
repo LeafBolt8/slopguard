@@ -8,9 +8,9 @@ Roles: Xavi (Lead Software Architect) issues 4-section specs. Iniesta / Freebuff
 Executor) runs commands, gates, UI audits where required, and document updates.
 
 Passes 0–6.3 are archived verbatim in `PASS_ARCHIVE.md`, and Pass 6.4 joined them when Pass 8b landed.
-The active window keeps Passes 6.5, 7, 7.5, 8a and 8b. Pass 8b is `COMPLETE` and **Pass 8c
-(`127.0.0.1:3016` — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) is the next `LOCKED`
-pass**.
+The active window keeps Passes 6.5, 7, 7.5, 8a, 8b and 8c. Pass 8c is `COMPLETE` and **Pass 9
+(`127.0.0.1:3017` — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`) is the next
+`LOCKED` pass**.
 
 ---
 
@@ -462,6 +462,8 @@ Observations for Pass 8b:
 
 ## 11. Pass 8b Execution Log — Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest
 
+(Evidence stays verbatim in `STATUS.md` §7.)
+
 Objective: one command for the product, a copy-verify move off the old `.slopguard` folder, a read-only
 `doctor`, a reversible install record, and a README that describes the build that actually exists.
 
@@ -529,3 +531,58 @@ Decisions and deviations recorded honestly:
 Not verified: `uninstall` does not remove anything, so no reversal path was exercised end to end; the
 PowerShell profile is read, never written, so the OneDrive write path remains untested; and `doctor` was
 run on this one Windows 11 host, not on a Smart App Control Enforcement machine.
+
+---
+
+## 12. Pass 8c Execution Log — Native C# 5 `WonderGuard.exe` Launcher, `wg-helper.exe`, Build Bridge
+
+Delivered `native/WonderGuard.cs`, `native/WgHelper.cs`, `src/lib/native/native-bridge.ts`,
+`src/lib/native/build-native.ts`, `npm run build:native`, the `native/bin/*.exe` ignore rule, and ten real
+Windows tests in `tests/unit/native/native-binaries.test.ts`. No page, component or route changed.
+
+Gate output, verbatim:
+
+```text
+npx tsc --noEmit        → TSC_EXIT=0
+npm run lint            → LINT_EXIT=0
+npm run build:native    → BUILD_NATIVE_EXIT=0
+npm run build           → BUILD_EXIT=0   (ƒ Proxy (Middleware))
+npx vitest run          → Test Files 24 passed (24) / Tests 369 passed (369)
+npx playwright test     → 42 passed (19.1s)
+```
+
+Real binary and lifecycle evidence (`127.0.0.1:3016`, temporary `WONDERGUARD_HOME`, `--no-open`):
+
+```text
+streams <file with :Zone.Identifier> → motw present, zoneId 3, hostUrl example.invalid payload
+verify-trust notepad.exe             → trusted, exit 0
+verify-trust <unsigned copy>         → unsigned, exit 1
+sockets                              → non-empty listener list
+clipboard-once                       → {"ok":true,"skipped":false,...}, exit 0
+health ?nonce=pass8c                 → 200 {"ok":true,"nonce":"pass8c"}
+runtime-state.json                   → port 3016, 64-hex sessionTokenHash, no raw token
+second instance                      → exit 0 via named Mutex
+GET / after second instance          → 403 (token guard), health still 200
+taskkill /F /PID <launcher>          → child server gone, http=000
+3001–3016                            → http=000
+```
+
+Decisions and deviations recorded honestly:
+
+1. **A catalog fallback was added.** `WinVerifyTrust` with `WTD_CHOICE_FILE` reported `notepad.exe` as
+   unsigned (`0x800B0100`) because its signature lives in a catalog. The helper now falls back through
+   `CryptCATAdminAcquireContext` → `CalcHashFromFileHandle` → `EnumCatalogFromHash` →
+   `CatalogInfoFromContext` and verifies with `WTD_CHOICE_CATALOG`.
+2. **Alternate streams are read through `CreateFileW`.** `File.Exists` returns false for an ADS path and
+   `File.ReadAllLines` rejects the colon, so both were replaced with a direct Win32 open.
+3. **One lifecycle assertion was corrected.** `/` answers `403` while a launch token is active; the test
+   asserts health `200` and `/` `403`, which proves one live server instead of assuming an open page.
+4. **`csc.exe` splits forward-slash source paths**, so the bridge passes native Windows paths in its
+   argument array; the manual shell compile needed the same correction.
+5. **Two P/Invoke declarations were wrong at first:** `OpenClipboard` returned `IntPtr` instead of `bool`,
+   and `ReadRecordedPort` was declared `string` while returning `int`. `ShowHelp` was missing from
+   `LauncherOptions`. All three were fixed at source.
+
+Not verified: Smart App Control is Off on this host, so the enforcement failure message is unexercised; no
+browser launch is automated (`--no-open` everywhere); and `clipboard-watch` has no automated case because
+it needs a second process to change the clipboard.

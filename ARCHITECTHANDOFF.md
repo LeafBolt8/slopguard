@@ -5,13 +5,13 @@ Platform: Windows 11, Git Bash, Node.js 24.22.0, npm 11.19.1
 Package manager: `npm` (locked — no pnpm, yarn or bun lockfiles in this repository)
 Product name: **Wonder Guard** — Shedinja's Wonder Guard: only safe, verified actions pass; threats are
 blocked deterministically on your PC with zero cloud accounts and zero runtime LLMs.
-Document status: Pass 8b complete — unified `wonderguard` CLI, `.slopguard/` migration, read-only
-`doctor`, reversible install manifest and a verified `README.md`. Pass 8a supplied the shared contracts
-and security kernels this pass builds on; Pass 8b adds no page or route and changes no Module 1
-behaviour except the one required `slopguard` deprecation note on stderr.
+Document status: Pass 8c complete — native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`,
+compiled by the in-box `csc.exe` under `/nologo /warnaserror /langversion:5`, driven by a typed
+TypeScript bridge and `npm run build:native`. Pass 8b supplied the unified CLI, migration, `doctor` and
+install manifest; Pass 8c adds no page or route and changes no Module 1 behaviour.
 
 Module 1 (`slop`, shown in the product as **Apps & Code**) is built and verified through Pass 6.5 at
-commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8b. Passes 7 and
+commit `7cb30cf`, and its 208 unit tests and 42 Playwright tests still pass after Pass 8c. Passes 7 and
 7.5 changed documentation, skills and archive only. Host facts measured in Pass 7.5 stay in Section H.
 
 ---
@@ -113,10 +113,11 @@ per port, sequential and exclusive, torn down to `http=000` before the next begi
 | 22 | 3030 | Correlation and hygiene | Cross-module deterministic incident correlation; `slop` AI agent-config auditor (`AGENTS.md`/skills hidden Unicode, MCP commands, VS Code `runOn: folderOpen`, `.npmrc` overrides); read-only Windows hygiene tile; `wonderguard demo`; redacted support-bundle export |
 | 23 | 3031 | CI and delivery | GitHub Actions `windows-latest` workflow; `dependency-cruiser` module-boundary gate; `fast-check` property-based fuzzing; SBOM; zero-jargon portfolio `README.md` |
 
-**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels) and Pass 8b
-(`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest) are
-`COMPLETE`; their modules, gates and smoke evidence are Sections I and J. **Pass 8c (`127.0.0.1:3016` —
-Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) is `LOCKED` and is the next pass.**
+**Pass status.** Pass 8a (`127.0.0.1:3014` — Core Contracts & Security Kernels), Pass 8b
+(`127.0.0.1:3015` — Unified `wonderguard` CLI, `.slopguard/` migration, `doctor`, install manifest) and
+Pass 8c (`127.0.0.1:3016` — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`) are `COMPLETE`;
+their modules, gates and smoke evidence are Sections I, J and K. **Pass 9 (`127.0.0.1:3017` — Zero-jargon
+command centre with `Ctrl+K` and `@axe-core/playwright`) is `LOCKED` and is the next pass.**
 
 **Wave structure.** Wave 1 (Passes 7–9) is the foundation: honest docs, environment facts, shared
 kernels, one CLI, one launcher, one shell. Wave 2 (Passes 10–21) builds each detection module as three
@@ -360,6 +361,9 @@ A retry that changes the command counts as a new attempt and resets nothing.
 5. Specifications state acceptance as literal commands plus expected observable output.
 6. Evidence over assertion: a pass is complete only when its gate output is pasted verbatim into
    `STATUS.md`.
+7. Skills load from the absolute local directory `C:\Projects\wonderguard\.agents\skills`;
+   `.claude/skills/` is its byte-identical mirror. Every prompt names folders from that directory, never
+   from a global or user-level skills location.
 
 **Mandatory auto-push after a verified pass commit (standing rule).** Verification does not end at the
 commit. Once a pass has produced every gate result green and created its commit on `main`, Iniesta runs
@@ -776,24 +780,25 @@ loopback `Host`, session cookie except for the token exchange and `/healthz`, an
 
 | Field | Value |
 | --- | --- |
-| Pass | 8b — Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest |
+| Pass | 8c — Native C# 5 `WonderGuard.exe` Launcher, `wg-helper.exe`, Native Build Bridge |
 | Status | `COMPLETE` |
 | Completion date | `2026-12-07` (exact clock is the commit on `main`; the SHA is read from `git log`) |
 | Repository root | `C:\Projects\wonderguard` |
-| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → Pass 8b commit on `main`; all pushed to `origin/main` |
+| Git state | `7cb30cf` (6.5) → `0138ab2` (7) → `e4e3fb6` (7.5) → `c090614` (7.5 timestamp) → `8c280b4` (8a) → `0524f0b` (8b) → Pass 8c commit on `main`; all pushed to `origin/main` |
 | Git line-ending config | `core.autocrlf=false`, `core.eol=lf` (local scope) |
 | Host | Microsoft Windows 11 Pro, `10.0.26300.0`; Windows PowerShell `5.1.26100.9818`; `pwsh` absent |
 | Toolchain | `csc.exe` v4.0.30319 (FileVersion `14.8.10001.0`), C# 5 ceiling; `node.exe` `v24.22.0`; `dotnet.exe` present with **no SDK** |
 | Security posture | Smart App Control `VerifiedAndReputablePolicyState=0` (Off); Defender real-time, behaviour monitor and antivirus all `True` |
 | Installed skills | `79` folders in `.agents/skills/`, mirrored in `.claude/skills/`, identical hashes |
-| Tests | 359 Vitest passing in 23 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b); 42 Playwright passing |
-| Port | `127.0.0.1:3015` exercised by the CLI smoke in a temporary store, then torn down; `3001–3015` all `http=000` |
-| Next pass | **Pass 8c — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`, `127.0.0.1:3016`, `LOCKED`** |
+| Tests | 369 Vitest passing in 24 files (208 Module 1 + 96 Pass 8a + 55 Pass 8b + 10 Pass 8c); 42 Playwright passing |
+| Port | `127.0.0.1:3016` exercised by the real launcher lifecycle in a temporary `WONDERGUARD_HOME`, then torn down; `3001–3016` all `http=000` |
+| Next pass | **Pass 9 — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`, `127.0.0.1:3017`, `LOCKED`** |
 | Documents | `PRD.md` v2.0, `ARCHITECTHANDOFF.md` (this file), `HANDOFF.md`, `STATUS.md`, `THREAT_MODEL.md` v1.0, `PASS_ARCHIVE.md` |
 
-**Pass 8b gate evidence:** recorded in `STATUS.md` §7 and repeated verbatim in the Pass 8b execution log
-in `HANDOFF.md` §11. Pass 8a evidence stays in `STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5 evidence in
-`STATUS.md` §5 and `HANDOFF.md` §9; Pass 7 evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
+**Pass 8c gate evidence:** recorded in `STATUS.md` §8 and repeated verbatim in the Pass 8c execution log
+in `HANDOFF.md` §12. Pass 8b evidence stays in `STATUS.md` §7 and `HANDOFF.md` §11; Pass 8a evidence in
+`STATUS.md` §6 and `HANDOFF.md` §10; Pass 7.5 evidence in `STATUS.md` §5 and `HANDOFF.md` §9; Pass 7
+evidence in `STATUS.md` §4 and `HANDOFF.md` §8.
 
 ---
 
@@ -1174,3 +1179,87 @@ rows; `status` exit `0` with `Apps & Code` at `Ready to Check`; `uninstall --dry
 - No native launcher, Job Object, Mutex or browser launch — Pass 8c.
 - No SARIF output from any command; the mapper exists from Pass 8a, the CLI surface does not use it yet.
 - No page or route change: `src/app/**`, `src/components/**` and `src/proxy.ts` are untouched.
+
+---
+
+## Section K — Pass 8c: Native C# 5 `WonderGuard.exe` Launcher & `wg-helper.exe`
+
+### K.1 Delivered Modules
+
+| Path | Responsibility |
+| --- | --- |
+| `native/WonderGuard.cs` | Launcher. Parses `--port`, `--no-open`, `--app-dir`, `--help`; holds `Local\WonderGuard_SingleInstance`; creates a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (`0x2000`); spawns `node.exe next start -H 127.0.0.1 -p <port>` with a 32-byte `RNGCryptoServiceProvider` token; writes `runtime-state.json` atomically with only the token's SHA-256 hash; polls `/api/health?nonce=…` for 25 s; opens `?t=<token>` unless `--no-open`; waits on the child so the job stays alive |
+| `native/WgHelper.cs` | Read-only helper. `streams` uses `FindFirstStreamW`/`FindNextStreamW` and reads `:Zone.Identifier` through `CreateFileW`; `verify-trust` uses `WinVerifyTrust` with a `CryptCATAdmin*` catalog fallback; `sockets` reads `GetExtendedTcpTable`/`GetExtendedUdpTable` with owning PIDs; `clipboard-once`/`clipboard-watch` use a message-only window plus `AddClipboardFormatListener` and refuse to read text when an exclusion format is present |
+| `src/lib/native/native-bridge.ts` | `CSC_PATH`, source/bin paths, `compileNativeBinaries()` (strict compile, SHA-256 digests), `runNativeHelper()`, `inspectFileStreams()`, `verifyFileTrust()`, `listLocalSockets()`. Every process goes through `safeExecFile` with `shell: false` |
+| `src/lib/native/build-native.ts` | `npm run build:native`: compiles both sources, prints paths and digests through `safeWriteStdout`, exits `3` on failure |
+| `tests/unit/native/native-binaries.test.ts` | Ten real Windows integration tests: strict compile, ADS/MOTW, both trust verdicts, sockets, clipboard, and the full launcher lifecycle on `127.0.0.1:3016` |
+| `package.json`, `.gitignore` | `build:native` script; `native/bin/*.exe` ignored while both `.cs` sources stay tracked |
+
+### K.2 Invariants Pass 8c Preserves or Adds
+
+1. **C# 5 is a hard ceiling.** Both files compile with the in-box `csc.exe` under `/nologo
+   /warnaserror /langversion:5`. No `async`/`await`, interpolation, `?.`, expression-bodied member,
+   `nameof`, tuple, or NuGet reference. `dotnet.exe` still has no SDK and is not used.
+2. **No shell, ever.** The compiler and both binaries run through `safeExecFile` with an argument array,
+   `shell: false`, a scrubbed environment and a bounded timeout.
+3. **The raw launch token is never persisted.** `runtime-state.json` carries `sessionTokenHash` (64 hex
+   characters) and no `WONDERGUARD_SESSION_TOKEN`; the token exists only in the child's environment and
+   the one browser URL.
+4. **The server cannot outlive the launcher.** The child is assigned to a Job Object with
+   `KILL_ON_JOB_CLOSE`, so even `taskkill /F /PID` on the launcher leaves `127.0.0.1:3016` at `http=000`.
+5. **One copy per session.** The named Mutex makes a second launch read the recorded port and exit `0`
+   without a second server.
+6. **Excluded clipboard text is never read.** The exclusion formats are checked before
+   `CF_UNICODETEXT`, and an excluded answer reports `skipped: true` with a reason.
+7. **State writes stay atomic.** Temp file plus `File.Replace`/`File.Move` with bounded retry, as in
+   the TypeScript store.
+8. **Build artifacts stay out of git; sources stay in.** A compiled `.exe` is reproducible from tracked
+   `.cs`, so only the sources, bridge, script and tests are versioned.
+
+### K.3 Measured Evidence
+
+```text
+npm run build:native           → 0   (both sources, /warnaserror /langversion:5)
+npx tsc --noEmit               → 0
+npm run lint                   → 0   (--max-warnings=0)
+npm run build                  → 0   (ƒ Proxy (Middleware))
+npx vitest run                 → 369 passed (24 files)
+npx playwright test            → 42 passed (19.1s)
+```
+
+Real binary checks: `streams` reported `motw.present=true`, `zoneId=3`, `hostUrl=https://example.invalid/payload.zip`;
+`verify-trust C:\Windows\System32\notepad.exe` returned `trusted` exit `0`; a copied unsigned helper
+returned `unsigned` exit `1`; `sockets` returned a non-empty listener list; `clipboard-once` returned
+valid JSON. The lifecycle test proved the nonce health answer, the hash-only state file, the second
+instance exiting `0`, and teardown to `http=000` on `127.0.0.1:3016`.
+
+### K.4 Decisions, Deviations and Corrections
+
+1. **A catalog fallback was required.** The first green-capable build reported `notepad.exe` as
+   `unsigned` (`0x800B0100`), because `WinVerifyTrust` with `WTD_CHOICE_FILE` checks only an embedded
+   signature. `CryptCATAdminAcquireContext` → `CryptCATAdminCalcHashFromFileHandle` →
+   `CryptCATAdminEnumCatalogFromHash` → `CryptCATCatalogInfoFromContext` now supplies a catalog check,
+   and the file verdict is reused when no catalog exists.
+2. **Alternate streams are read through `CreateFileW`.** `File.Exists` returns false for an ADS path and
+   `File.ReadAllLines` rejects its colon, so both were replaced with a direct Win32 open. A test that
+   passed nothing would have hidden this.
+3. **One lifecycle assertion was corrected, not weakened.** `/` correctly answers `403` while a launch
+   token is active; the test now asserts health `200` and `/` `403`, which proves a single live server
+   rather than assuming an unguarded page.
+4. **`csc.exe` splits a forward-slash source path.** `native/WgHelper.cs` was read as `WgHelper.cs` in the
+   repository root; the bridge passes native Windows paths in an argument array and is unaffected.
+5. **Compile errors fixed at source:** `ReadRecordedPort` was declared `string` while returning an `int`,
+   and `OpenClipboard` was declared as `IntPtr` instead of `bool`. `ShowHelp` was also missing from
+   `LauncherOptions`.
+6. **Helper JSON is hand-built.** `System.Text.Json` does not exist on .NET Framework 4, so one escaping
+   writer produces every answer.
+
+### K.5 What Pass 8c Deliberately Does Not Do
+
+- No installer, no code-signing certificate and no Smart App Control enforcement test; this host reports
+  Smart App Control Off, so the failure message is unexercised on an enforcing machine.
+- No page, route, component or proxy change; the launcher only starts what Passes 1–8b already built.
+- No automated `clipboard-watch` case: it needs a second process to change the clipboard, so only
+  `clipboard-once` and the exclusion rule are tested here.
+- No raw clipboard text is stored, logged or written to the manifest.
+- No browser launch is exercised in tests; every automated run passes `--no-open`.

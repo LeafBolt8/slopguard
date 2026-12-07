@@ -8,6 +8,9 @@ out/
 # SlopGuard local runtime state
 .slopguard/
 
+# Compiled native binaries (sources stay tracked)
+native/bin/*.exe
+
 # Test artifacts
 playwright-report/
 test-results/

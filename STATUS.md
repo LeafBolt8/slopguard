@@ -1,9 +1,9 @@
 # Wonder Guard — Status
 
-Current pass: **Pass 8b — COMPLETE (Unified `wonderguard` CLI, Migration, `doctor`, Install Manifest)**.
-Last completed pass: **Pass 8b — COMPLETE**.
-Next pass: **Pass 8c — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`, `127.0.0.1:3016`,
-`LOCKED`**.
+Current pass: **Pass 8c — COMPLETE (Native C# 5 `WonderGuard.exe` Launcher, `wg-helper.exe`, Native Build Bridge)**.
+Last completed pass: **Pass 8c — COMPLETE**.
+Next pass: **Pass 9 — Zero-jargon command centre with `Ctrl+K` and `@axe-core/playwright`,
+`127.0.0.1:3017`, `LOCKED`**.
 Package manager: `npm`. Repository root: `C:\Projects\wonderguard`.
 Historical Passes 0–6.3: `PASS_ARCHIVE.md` (verbatim logs, gate output and commit SHAs).
 
@@ -33,8 +33,8 @@ teardown. Passes 0, 2, 3, 7 and 7.5 have no served HTTP surface; their port is v
 | 7.5 | 3013 | Read-only Windows 11 environment spike | `COMPLETE` |
 | 8a | 3014 | Core contracts and security kernels | `COMPLETE` |
 | 8b | 3015 | Unified `wonderguard` CLI, migration, `doctor`, install manifest | `COMPLETE` |
-| 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `LOCKED` — next |
-| 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` |
+| 8c | 3016 | `WonderGuard.exe` launcher and `wg-helper.exe` (C# 5) | `COMPLETE` |
+| 9 | 3017 | Zero-jargon command centre with `Ctrl+K` and axe gates | `LOCKED` — next |
 | 10–12 | 3018–3020 | `clip` — Copy & Paste: engine, UI, E2E | `LOCKED` |
 | 13–15 | 3021–3023 | `host` — PC & Startup: engine, UI, E2E | `LOCKED` |
 | 16–18 | 3024–3026 | `drop` — Downloads & Files: engine, UI, E2E | `LOCKED` |
@@ -153,6 +153,25 @@ English with the five shields, everyday commands, privacy limits and the measure
 Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`, `playwright.config.ts`,
 `next.config.ts`, `benchmarks/baseline.json`. No page or route changed.
 
+### Pass 8c — Native C# 5 `WonderGuard.exe` launcher and `wg-helper.exe`
+
+Delivered under `native/`, `src/lib/native/` and `tests/unit/native/`:
+
+| File | Responsibility |
+| --- | --- |
+| `native/WonderGuard.cs` | Launcher: `--port`, `--no-open`, `--app-dir`, `--help`; named Mutex `Local\WonderGuard_SingleInstance`; Job Object `0x2000`; 32-byte token and SHA-256 hash; atomic `runtime-state.json`; 25 s nonce health poll; browser open at `?t=<token>`; exit `0/2/3` |
+| `native/WgHelper.cs` | `streams` (ADS + MOTW via `FindFirstStreamW` and `CreateFileW`), `verify-trust` (`WinVerifyTrust` plus `CryptCATAdmin*` catalog fallback), `sockets` (TCP/UDP owner PID tables), `clipboard-once`/`clipboard-watch` (message-only window, exclusion formats checked before any text read) |
+| `src/lib/native/native-bridge.ts` | `CSC_PATH`, `compileNativeBinaries()` with SHA-256 digests, `runNativeHelper()`, `inspectFileStreams()`, `verifyFileTrust()`, `listLocalSockets()`; all through `safeExecFile` with `shell: false` |
+| `src/lib/native/build-native.ts` | `npm run build:native` entry point; sanitized output; exit `3` on failure |
+| `tests/unit/native/native-binaries.test.ts` | 10 real Windows tests: strict C# 5 compile, ADS/MOTW, trusted/unsigned, sockets, clipboard, full `127.0.0.1:3016` lifecycle |
+| `.gitignore`, `package.json` | `native/bin/*.exe` ignored; `build:native` script added |
+
+Tests added: 10. The lifecycle test uses a temp `WONDERGUARD_HOME`, kills the launcher in `finally`, and
+asserts the child server dies with it (`http=000`).
+
+Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`, `playwright.config.ts`,
+`next.config.ts`, `benchmarks/baseline.json`. No page or route changed.
+
 ---
 
 ## 3. Pass Log
@@ -165,6 +184,7 @@ Not modified: `src/app/**`, `src/components/**`, `src/proxy.ts`, `tests/e2e/**`,
 | 7.5 | 2026-12-06 | `COMPLETE` | `csc.exe` C# 5 compile exit 0 in `1018 ms`; SAC `0`; Defender left the probe binary intact; PS cold start median `1004 ms`; profiles OneDrive-redirected and absent; `CurrentUser RemoteSigned`; `PROBE_TEMP_CLEANED=YES`; Sections A–H; `3001–3013 http=000`; 208 Vitest green |
 | 8a | 2026-12-06 | `COMPLETE` | 304 Vitest (19 files: 208 Module 1 + 96 new) and 42 Playwright green; `tsc`/lint/build exit 0; 9 kernels + proxy session guard; 3014 smoke `200` / `302`+cookie / `403`; `3001–3014 http=000` |
 | 8b | 2026-12-07 | `COMPLETE` | 359 Vitest (23 files: 208 + 96 + 55) and 42 Playwright green; `tsc`/lint/build exit 0; `wonderguard` CLI + migration + `doctor` + manifest; README rewritten; `3001–3015 http=000` |
+| 8c | 2026-12-07 | `COMPLETE` | 369 Vitest (24 files: 208 + 96 + 55 + 10) and 42 Playwright green; `tsc`/lint/`build:native`/build exit 0; `WonderGuard.exe` + `wg-helper.exe`; notepad `trusted`, copy `unsigned`, MOTW `zoneId=3`; launcher lifecycle and Job Object teardown on `3016`; `3001–3016 http=000` |
 
 Passes 0–6.3 with their dates and verbatim gate output: `PASS_ARCHIVE.md`.
 
@@ -564,7 +584,76 @@ Enforcement machine was exercised.
 
 ---
 
-## 8. Where the Rest Lives
+## 8. Pass 8c Verification Evidence
+
+```text
+npx tsc --noEmit
+→ TSC_EXIT=0
+
+npm run lint
+→ LINT_EXIT=0      (--max-warnings=0)
+
+npm run build:native
+→ BUILD_NATIVE_EXIT=0
+  WonderGuard.exe  C:\Projects\wonderguard\native\bin\WonderGuard.exe
+  wg-helper.exe    C:\Projects\wonderguard\native\bin\wg-helper.exe
+
+npm run build
+→ BUILD_EXIT=0
+  ƒ Proxy (Middleware)
+
+npx vitest run
+→ Test Files  24 passed (24)
+  Tests  369 passed (369)
+
+npx playwright test
+→ 42 passed (19.1s)
+```
+
+Real binary checks:
+
+```text
+wg-helper.exe streams <temp file with :Zone.Identifier>
+→ motw: {"present":true,"zoneId":3,"hostUrl":"https://example.invalid/payload.zip"}
+
+wg-helper.exe verify-trust C:\Windows\System32\notepad.exe
+→ {"status":"trusted","win32Status":0}   exit 0
+
+wg-helper.exe verify-trust <copied unsigned helper>
+→ {"status":"unsigned","win32Status":2148204800}   exit 1
+
+wg-helper.exe sockets
+→ ok, non-empty listeners with numeric localPort and pid
+
+wg-helper.exe clipboard-once
+→ {"ok":true,"skipped":false,"sequenceNumber":…,"text":…}   exit 0
+```
+
+Launcher lifecycle (`127.0.0.1:3016`, temporary `WONDERGUARD_HOME`, `--no-open`):
+
+```text
+GET /api/health?nonce=pass8c  → 200 {"ok":true,"nonce":"pass8c"}
+runtime-state.json            → port 3016, sessionTokenHash /^[0-9a-f]{64}$/, no raw token
+second instance               → exit 0 (named Mutex, no second server)
+GET / after second instance   → 403 (token guard active), health still 200
+taskkill /F /PID <launcher>   → Job Object closes, http=000 on 3016
+```
+
+Port teardown:
+
+```text
+3001=000 3002=000 3003=000 3004=000 3005=000 3006=000 3007=000 3008=000
+3009=000 3010=000 3011=000 3012=000 3013=000 3014=000 3015=000 3016=000
+```
+
+Not verified: this host's Smart App Control is Off, so the enforcement message is unexercised; no browser
+launch is automated (every run passes `--no-open`); `clipboard-watch` has no automated case because it
+needs a second process to change the clipboard. `streams` and `verify-trust` are read-only queries and were
+run against real Windows files, not fixtures.
+
+---
+
+## 9. Where the Rest Lives
 
 | Document | Contents |
 | --- | --- |
