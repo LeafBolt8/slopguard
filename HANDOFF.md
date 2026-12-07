@@ -689,6 +689,9 @@ Decisions and deviations recorded honestly:
    376) held the single-instance mutex; the tree was cleared and the native suite passed. No native
    source changed.
 
+Committed as `dbf046e` and pushed: `888ceee..dbf046e  main -> main`; `git push origin --tags`
+reported `Everything up-to-date`; `git status --short --branch` shows `## main...origin/main`.
+
 Not verified: no live clipboard was watched during the gates (the watcher tests inject pollers, and a
 scripted run would read the user's real clipboard); the UI still shows `Not Checked Yet` for Copy &
 Paste until Pass 11 wires this engine into `/paste`; and the URL inspector makes no network request, so

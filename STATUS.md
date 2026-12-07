@@ -819,6 +819,16 @@ Port teardown:
 3001–3018 → http=000
 ```
 
+Commit and push:
+
+```text
+[main dbf046e] feat(pass-10): add Module 2 clip clipboard/URL inspection engine, HMAC dedupe, and CLI commands
+ 14 files changed, 2587 insertions(+), 47 deletions(-)
+   888ceee..dbf046e  main -> main
+Everything up-to-date   (tags)
+## main...origin/main
+```
+
 Not verified: no live clipboard was watched during the gates (tests inject pollers); `/paste` still
 shows `Not Checked Yet` until Pass 11; the URL inspector performs no network request, so redirect-based
 phishing stays out of scope. One native lifecycle test timed out once because a stale `WonderGuard.exe`
